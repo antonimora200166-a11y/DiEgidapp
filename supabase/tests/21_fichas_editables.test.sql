@@ -29,7 +29,7 @@ select is((select (l.faltan, l.version) from public.lista_fichas('BAR') l where 
           'la lista la muestra con 1 línea por completar, versión 1');
 
 -- cambiar sin decir qué cambió no se puede
-select ok((pg_temp.guardar(pg_temp.sirope('{"cantidad": 1, "unidad": "cda", "factor": 6}')) -> 'fatales' ->> 0) like 'Escribe qué cambiaste%',
+select ok((pg_temp.guardar(pg_temp.sirope('{"cantidad": 1, "unidad": "cda", "factor": 6}')) -> 'fatales' ->> 0) like 'Escriba qué cambió%',
           'una versión nueva pide el motivo del cambio');
 
 -- solo medir la cucharada no cambia la receta: no crea versión, pero registra la conversión
