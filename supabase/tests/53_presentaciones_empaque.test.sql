@@ -33,7 +33,7 @@ select ok((select v ->> 'ok' = 'true' and not (v -> 'avisos')::text like '%No ha
 
 -- validaciones
 select ok((public.guardar_ficha(pg_temp.ficha('[{"por_tanda": "22"}]', '{"motivo_cambio": "x"}')) -> 'fatales' ->> 0)
-          like '%escribe cuánto lleva cada empaque%', 'una presentación sin contenido ni detalle no se acepta');
+          like '%escriba cuánto lleva cada empaque%', 'una presentación sin contenido ni detalle no se acepta');
 select ok((public.guardar_ficha(pg_temp.ficha('[{"contenido": "200"}, {"contenido": "200"}]', '{"motivo_cambio": "x"}')) -> 'fatales' ->> 0)
           like '%repetida%', 'no acepta presentaciones repetidas');
 select ok((public.guardar_ficha(pg_temp.ficha('[{"contenido": "200", "por_tanda": "10"}]', '{"motivo_cambio": "x"}')) -> 'avisos')::text

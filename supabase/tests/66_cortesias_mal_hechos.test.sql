@@ -63,7 +63,7 @@ select is((select responsable || ' · ' || estado_cobro from public.bajas_carta_
 select is((select (c ->> 'valor')::numeric from jsonb_array_elements(public.consulta_perdidas('BAR', privado.hoy() - 10, privado.hoy()) -> 'por_causa') c
             where c ->> 'causa' = 'MAL_HECHO'), 20800::numeric, 'entra a las pérdidas del período por su causa');
 select is((select public.cobro_baja_carta(jsonb_build_object('baja_id', (select v ->> 'id' from r1), 'estado', 'CONDONADO')) ->> 'error'),
-          'Escribe por qué se condona.', 'condonar pide el motivo');
+          'Escriba por qué se condona.', 'condonar pide el motivo');
 select ok((select (public.cobro_baja_carta(jsonb_build_object('baja_id', (select v ->> 'id' from r1), 'estado', 'DESCONTADO', 'nota', 'nómina 15/11')) ->> 'ok')::boolean),
           'descontado de nómina');
 select is((select public.cobro_baja_carta(jsonb_build_object('baja_id', (select v ->> 'id' from r2), 'estado', 'DESCONTADO')) ->> 'error'),

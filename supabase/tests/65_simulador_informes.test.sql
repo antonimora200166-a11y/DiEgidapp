@@ -53,7 +53,7 @@ select is((select resultado ->> 'pct_area_nuevo' from public.propuestas_carta wh
 
 create temp table r2 as select public.guardar_propuesta('{"generico_id":"b0000000-0000-0000-0000-000000000007","precio_nuevo":11500}'::jsonb) as v;
 select is((select public.decidir_propuesta(jsonb_build_object('id', (select v ->> 'id' from r2), 'decision', 'DESCARTAR')) ->> 'error'),
-          'Escribe por qué se descarta.', 'descartar pide el motivo');
+          'Escriba por qué se descarta.', 'descartar pide el motivo');
 select ok((select (public.decidir_propuesta(jsonb_build_object('id', (select v ->> 'id' from r2), 'decision', 'DESCARTAR', 'motivo', 'muy caro')) ->> 'ok')::boolean),
           'se descarta con motivo');
 

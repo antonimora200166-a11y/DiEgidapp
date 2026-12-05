@@ -202,8 +202,8 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
     const r = await leerCodigo(texto);
     const id = r.tipo === 'lote' ? r.lote.producto_id : r.tipo === 'producto' ? r.producto.producto_id : null;
     const ins = id ? insumoPorId.get(id) : undefined;
-    if (r.tipo === 'lote' && r.lote.anulado) { setLeido({ ok: false, texto: `El lote ${r.lote.codigo} está anulado: no lo uses.` }); return; }
-    if (r.tipo === 'lote' && r.lote.vence && r.lote.vence < hoyCali()) { setLeido({ ok: false, texto: `El lote ${r.lote.codigo} de ${r.lote.mpi} venció: no lo uses.` }); return; }
+    if (r.tipo === 'lote' && r.lote.anulado) { setLeido({ ok: false, texto: `El lote ${r.lote.codigo} está anulado: no lo use.` }); return; }
+    if (r.tipo === 'lote' && r.lote.vence && r.lote.vence < hoyCali()) { setLeido({ ok: false, texto: `El lote ${r.lote.codigo} de ${r.lote.mpi} venció: no lo use.` }); return; }
     if (!ins) { setLeido({ ok: false, texto: r.tipo === 'desconocido' ? 'No conozco ese código. Busque el ingrediente por nombre.' : 'Eso no es un ingrediente de esta área.' }); return; }
     const ya = consumos.find((c) => c.generico_id === ins.generico_id);
     if (ya) { poner(ya.clave, { producto_id: ins.producto_id, zona: proponerZona(ins.producto_id), nota: r.tipo === 'lote' ? `lote ${r.lote.codigo}` : ya.nota, lote_origen: r.tipo === 'lote' ? r.lote.id : ya.lote_origen });
@@ -500,7 +500,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
                     : <span className="suave texto-nota">{[opciones[0].marca, opciones[0].presentacion].filter(Boolean).join(' · ') || opciones[0].codigo}</span>}
                   {ins && !sinCosto && (
                     <select aria-label={`Zona de ${c.generico}`} value={c.zona} onChange={(e) => poner(c.clave, { zona: e.target.value })}>
-                      <option value="">— ¿De dónde lo coges? —</option>
+                      <option value="">— ¿De dónde lo toma? —</option>
                       {zonas.map((z) => { const q = saldo(ins.producto_id, z.codigo); return <option key={z.codigo} value={z.codigo}>{z.nombre}{q ? ` — hay ${fmtCantidad(r2(q))} ${ins.unidad_base}` : ''}</option>; })}
                     </select>
                   )}

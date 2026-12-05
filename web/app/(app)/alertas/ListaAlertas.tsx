@@ -80,7 +80,7 @@ function Tarjeta({ a, admin, responsables }: { a: Alerta; admin: boolean; respon
       {(panel === 'comentar' || panel === 'resolver') && (
         <div style={{ display: 'grid', gap: '.35rem' }}>
           <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2}
-                    placeholder={panel === 'resolver' ? 'Qué causa encontraste y qué se hizo' : 'Comentario'} aria-label={panel === 'resolver' ? 'Causa' : 'Comentario'} />
+                    placeholder={panel === 'resolver' ? 'Qué causa encontró y qué se hizo' : 'Comentario'} aria-label={panel === 'resolver' ? 'Causa' : 'Comentario'} />
           <div><button type="button" className="mini" disabled={enviando || !texto.trim()}
                        onClick={() => hacer(panel === 'resolver' ? { id: a.id, accion: 'RESOLVER', causa: texto } : { id: a.id, accion: 'COMENTAR', texto })}>
             {panel === 'resolver' ? 'Marcar resuelta' : 'Guardar comentario'}</button></div>
