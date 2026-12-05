@@ -56,11 +56,14 @@ export function menuDe(p: Perfil): Opcion[] {
   if (p.rol === 'admin') m.push({ ruta: '/carta', titulo: 'Carta y margen', detalle: 'Costo de cada cóctel y plato contra su precio', icono: 'carta' });
   if (p.rol === 'admin') m.push({ ruta: '/alertas', titulo: 'Alertas', detalle: 'Lo que hay que revisar, a quién se asignó y cómo se resolvió', icono: 'alerta' });
   else if (p.rol !== 'servicio' && p.rol !== 'auditor') m.push({ ruta: '/alertas', titulo: 'Mis alertas', detalle: 'Lo que administración le pidió revisar', icono: 'alerta' });
+  // los conteos de barra y cocina esperan la aprobación de administración (decisión de Anthony, 05/12/2026)
+  if (p.rol === 'admin') m.push({ ruta: '/conteo/aprobar', titulo: 'Aprobar conteos', detalle: 'Diferencias de los conteos antes de aplicarlas al kardex', icono: 'revision' });
   if (p.rol === 'admin') m.push({ ruta: '/consulta', titulo: 'Consulta', detalle: 'Ventas de Odoo, costo teórico, margen e ingeniería de menú', icono: 'consulta' });
   if (p.rol !== 'servicio') m.push({ ruta: '/catalogo', titulo: 'Catálogo', detalle: 'Buscar productos y validar los provisionales', icono: 'catalogo' });
   if (p.rol === 'admin' || p.rol === 'auditor' || areasDe(p).some((a) => editaArea(p, a))) m.push({ ruta: '/catalogo/calidad', titulo: 'Calidad del catálogo', detalle: 'Verificar A/B, duplicados, unidades y clases en una bandeja', icono: 'calidad' });
   if (areasDe(p).some((a) => puedeOperar(p, a))) m.push({ ruta: '/catalogo/nuevo', titulo: 'Crear producto', detalle: 'Alta provisional, con búsqueda de parecidos', icono: 'nuevo' });
   if (p.rol === 'admin' || p.rol === 'auditor' || areasDe(p).some((a) => editaArea(p, a))) m.push({ ruta: '/arranque', titulo: '¿Listo para arrancar?', detalle: 'Lo que falta para operar con la app', icono: 'arranque' });
+  if (p.rol === 'admin') m.push({ ruta: '/admin/zonas', titulo: 'Zonas', detalle: 'Crear zonas y ordenar sus productos para el conteo', icono: 'contar' });
   if (p.rol === 'admin') m.push({ ruta: '/admin/usuarios', titulo: 'Usuarios', detalle: 'Crear usuarios y asignar roles', icono: 'usuarios' });
   if (p.rol === 'admin') m.push({ ruta: '/admin/ia', titulo: 'IA de facturas', detalle: 'Revisar la clave de Anthropic y el crédito', icono: 'escanear' });
   if (p.rol === 'admin' || p.rol === 'auditor') m.push({ ruta: '/admin/registro', titulo: 'Registro', detalle: 'Quién hizo qué, y los errores de la app', icono: 'registro' });
@@ -74,7 +77,7 @@ const GRUPO_DE: Record<string, GrupoMenu> = {
   '/recibir': 'Operación', '/produccion': 'Operación', '/trasladar': 'Operación', '/bajas': 'Operación', '/conteo': 'Operación',
   '/catalogo/nuevo': 'Operación',
   '/historial': 'Gestión', '/existencias': 'Gestión', '/pedido': 'Gestión', '/proveedores': 'Gestión', '/carta': 'Gestión',
-  '/alertas': 'Gestión', '/consulta': 'Gestión',
+  '/alertas': 'Gestión', '/consulta': 'Gestión', '/conteo/aprobar': 'Gestión',
   '/catalogo': 'Catálogo', '/catalogo/calidad': 'Catálogo', '/fichas': 'Catálogo',
 };
 export const grupoDe = (ruta: string): GrupoMenu => GRUPO_DE[ruta] ?? 'Administración';
