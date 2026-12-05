@@ -242,7 +242,7 @@ export default function ValidarRecetario({ tab, datos, puedeEditar, exactos, cla
         {puedeEditar && listas.length > 0 && (
           <div className="aviso" style={{ display: 'flex', gap: '.6rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <span><strong>{listas.length} {F.resultados.toLowerCase()}</strong> tienen su {F.receta} {F.lineasDeReceta ? 'elegida o con el mismo código' : 'de la carta con el mismo código'}.
-              Puedes aprobarlas todas como vienen, o marcar solo algunas en la lista.</span>
+              Puede aprobarlas todas como vienen, o marcar solo algunas en la lista.</span>
             <button type="button" disabled={enviando} onClick={() => aprobarGrupo(listas)}>{enviando ? 'Aprobando…' : `Aprobar las ${listas.length} como vienen`}</button>
           </div>
         )}

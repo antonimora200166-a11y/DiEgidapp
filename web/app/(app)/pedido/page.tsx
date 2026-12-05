@@ -35,7 +35,7 @@ export default async function PaginaPedido({ searchParams }: { searchParams: Pro
       )}
       <p className="suave">
         Lo que está en su mínimo o por debajo, con lo que hay que pedir para llegar al máximo (o al doble del mínimo si no tiene máximo),
-        agrupado por el proveedor de la última compra. Ajusta las cantidades y copia el pedido para mandarlo.
+        agrupado por el proveedor de la última compra. Ajuste las cantidades y copie el pedido para mandarlo.
       </p>
       {sinKardex > 0 && (
         <p className="aviso">

@@ -52,7 +52,7 @@ export default function Anular({ tipo, id, lineaId, etiqueta, pequeno, exigePin 
       <span className="ayuda">Mínimo 15 caracteres. Queda en la bitácora con su nombre.</span>
       {exigePin && (
         <div style={{ maxWidth: '14rem' }}>
-          <label htmlFor={`pin-${lineaId ?? id}`}>Tu PIN</label>
+          <label htmlFor={`pin-${lineaId ?? id}`}>Su PIN</label>
           <input id={`pin-${lineaId ?? id}`} type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin}
                  onChange={(e) => setPin(e.target.value.replace(/D/g, ''))} />
         </div>)}

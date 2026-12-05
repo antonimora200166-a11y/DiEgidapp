@@ -466,7 +466,7 @@ export default function EditorFicha({ datos, inicial, receta, volverA }: {
       )}
       <div className="acciones barra-guardar" style={{ alignItems: 'flex-end' }}>
         {f && !receta && (
-          <label style={{ margin: 0, flex: '1 1 260px' }}>Qué cambiaste
+          <label style={{ margin: 0, flex: '1 1 260px' }}>Qué cambió
             <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Más azúcar, nuevo proveedor de limón…" maxLength={300} />
           </label>
         )}

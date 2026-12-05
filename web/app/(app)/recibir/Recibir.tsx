@@ -156,10 +156,24 @@ export default function Recibir({ area, proveedores, zonas, productos, otra, zon
   // borrador en este equipo: bloquear el celular o recargar no borra la recepción a medias
   const clave = `sgi-recibir:${area}`;
   const [cargado, setCargado] = useState(false);
+  const [retomado, setRetomado] = useState<string | null>(null);   // día en que se empezó un borrador viejo
+  // el día en que se empezó el borrador; al retomar uno viejo y seguir, pasa a ser hoy
+  const diaBorrador = retomado ?? hoyCali();
   useEffect(() => {
     try {
       const b = JSON.parse(localStorage.getItem(clave) || 'null');
-      if (b) { setEnc({ ...b.enc, ...(b.enc?.ubicacion ? {} : zonasRecordadas()) }); setLineas(b.lineas); setFoto(b.foto); setPropuesta(b.propuesta); setTotalFactura(b.totalFactura); setNotaIA(b.notaIA); }
+      if (b) {
+        // una recepción empezada otro día no se guarda con la fecha de aquel día sin que la persona lo vea:
+        // vacía, arranca con la de hoy sin preguntar; con algo escrito, se avisa. La fecha que no se tocó
+        // (la del día del borrador) pasa a hoy; la que se cambió o leyó la IA de la factura se respeta.
+        const dia: string | undefined = b.dia ?? b.enc?.fecha;
+        const deOtroDia = !!dia && dia !== hoyCali();
+        const conAlgo = !!(b.lineas?.length || b.foto || b.enc?.proveedor_id || b.enc?.documento);
+        const fecha = deOtroDia && (!conAlgo || !b.enc?.fecha || b.enc.fecha === dia) ? hoyCali() : b.enc?.fecha ?? hoyCali();
+        if (deOtroDia && conAlgo) setRetomado(dia!);
+        setEnc({ ...b.enc, fecha, ...(b.enc?.ubicacion ? {} : zonasRecordadas()) }); setLineas(b.lineas ?? []); setFoto(b.foto ?? null);
+        setPropuesta(b.propuesta ?? null); setTotalFactura(b.totalFactura ?? null); setNotaIA(b.notaIA ?? null);
+      }
       else setEnc((e) => ({ ...e, ...zonasRecordadas() }));
     } catch { /* borrador dañado: se empieza de cero */ }
     setCargado(true);
@@ -177,8 +191,8 @@ export default function Recibir({ area, proveedores, zonas, productos, otra, zon
   }
   useEffect(() => {
     if (!cargado) return;
-    try { localStorage.setItem(clave, JSON.stringify({ enc, lineas, foto, propuesta, totalFactura, notaIA })); } catch { /* sin almacenamiento */ }
-  }, [clave, cargado, enc, lineas, foto, propuesta, totalFactura, notaIA]);
+    try { localStorage.setItem(clave, JSON.stringify({ dia: diaBorrador, enc, lineas, foto, propuesta, totalFactura, notaIA })); } catch { /* sin almacenamiento */ }
+  }, [clave, cargado, diaBorrador, enc, lineas, foto, propuesta, totalFactura, notaIA]);
 
   const poner = (k: string, cambio: Partial<Linea>) => setLineas((ls) => ls.map((l) => (l.clave === k ? { ...l, ...cambio } : l)));
   const [escaneando, setEscaneando] = useState(false);
@@ -373,7 +387,7 @@ export default function Recibir({ area, proveedores, zonas, productos, otra, zon
   function empezarDeNuevo() {
     envio.nuevo(); setClaveOtra(crypto.randomUUID());
     setEnc({ ...vacio, ...zonasRecordadas() }); setLineas([]); setFoto(null); setVista(null); setPropuesta(null); setTotalFactura(null);
-    setNotaIA(null); setNotaProveedor(null); setProvLeido(null); setMotivo(''); setResultado(null); setErrorFoto(null);
+    setNotaIA(null); setNotaProveedor(null); setProvLeido(null); setMotivo(''); setResultado(null); setErrorFoto(null); setRetomado(null);
   }
 
   if (resultado?.ok) {
@@ -396,6 +410,17 @@ export default function Recibir({ area, proveedores, zonas, productos, otra, zon
 
   return (
     <>
+      {retomado && (
+        // borrador de otro día: se decide antes de seguir
+        <div className="aviso retomado" role="alert">
+          <span>Retomó una recepción empezada el <strong>{fmtFecha(retomado)}</strong>. Revise que la fecha sea la de la factura
+            {enc.fecha === hoyCali() ? <> (quedó con la de hoy, {fmtFecha(hoyCali())})</> : <> (dice {fmtFecha(enc.fecha)})</>}.</span>
+          <div className="acciones mt-2">
+            <button type="button" onClick={() => setRetomado(null)}>Seguir con esta</button>
+            <button type="button" className="secundario" onClick={empezarDeNuevo}>Empezar de nuevo</button>
+          </div>
+        </div>
+      )}
       {/* ------------------------------------------------ factura */}
       <section className="tarjeta">
         <strong>1. Foto de la factura</strong>

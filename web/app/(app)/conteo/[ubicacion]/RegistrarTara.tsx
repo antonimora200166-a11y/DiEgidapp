@@ -32,7 +32,7 @@ export default function RegistrarTara({ productoId, nombre, contenido, unidad, o
   return (
     <div className="tarjeta" style={{ marginTop: '.5rem', padding: '.6rem' }}>
       <strong className="texto-nota">Tara de {nombre}</strong>
-      <div className="segmentos" role="radiogroup" aria-label="Qué botella pesaste" style={{ margin: '.4rem 0' }}>
+      <div className="segmentos" role="radiogroup" aria-label="Qué botella pesó" style={{ margin: '.4rem 0' }}>
         {contenido && (
           <label><input type="radio" checked={modo === 'LLENA'} onChange={() => setModo('LLENA')} />
             <span>Llena y sellada</span></label>

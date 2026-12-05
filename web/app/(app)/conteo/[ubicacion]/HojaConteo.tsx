@@ -128,8 +128,8 @@ export default function HojaConteo({ ubicacion, productos, haceInicial, sinVerif
     }
     const faltan = lista.length - lineas.length;
     const aviso = inicial
-      ? `Vas a abrir el kardex de ${lineas.length} producto(s) en esta zona.${faltan ? ` ${faltan} sin contar quedan para después.` : ''}`
-      : `Vas a guardar ${lineas.length} producto(s). Las diferencias con el kardex quedan como ajuste.${faltan ? ` Los ${faltan} que no contaste no cambian.` : ''}`;
+      ? `Va a abrir el kardex de ${lineas.length} producto(s) en esta zona.${faltan ? ` ${faltan} sin contar quedan para después.` : ''}`
+      : `Va a guardar ${lineas.length} producto(s). Las diferencias con el kardex quedan como ajuste.${faltan ? ` Los ${faltan} que no contó no cambian.` : ''}`;
     if (!(await confirmar(aviso, { titulo: '¿Guardar el conteo?', aceptar: 'Guardar' }))) return;
     iniciar(async () => {
       const r = await registrarConteo(ubicacion, inicial, lineas, obs, envio.clave, envio.confirmados);
