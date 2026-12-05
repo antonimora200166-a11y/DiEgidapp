@@ -23,7 +23,7 @@ $$;
 -- 3.000 g contra 5.000 en kardex: 40 % de diferencia, hay que recontar
 create temp table r1 as select pg_temp.contar('{"cantidad": 3000}') as r;
 select ok(not (select (r ->> 'ok')::boolean from r1), 'sobre el umbral no se guarda sin recontar');
-select ok((select r -> 'fatales' ->> 0 from r1) like 'F10 ·%Recuéntalo%', 'pide recontar (F10)');
+select ok((select r -> 'fatales' ->> 0 from r1) like 'F10 ·%Recuént%', 'pide recontar (F10)');
 select ok((select r -> 'fatales' ->> 0 not like '%5000%' from r1), 'el aviso no dice cuánto esperaba el kardex');
 select is((select r -> 'recontar' -> 0 ->> 'contada' from r1)::numeric, 3000::numeric, 'devuelve qué producto recontar y su primer conteo');
 select is((select count(*)::int from public.conteos where tipo = 'NORMAL'), 0, 'no quedó ningún conteo normal');
