@@ -1,7 +1,7 @@
 # Guía de inicio en el iPad · SGI Di Égida
 
 > Hecha a partir del código de este repositorio (diciembre de 2026), para el personal de barra y cocina que opera desde el iPad.
-> Los nombres de pantallas, botones y mensajes se escriben tal como aparecen en la app. Lo que no se pudo confirmar en el código está marcado con **⚠️ POR CONFIRMAR**.
+> Los nombres de pantallas, botones y mensajes se escriben tal como aparecen en la app. Lo poco que falta confirmar en el iPad está explicado donde aparece.
 > La instalación técnica del servidor (Supabase, Vercel) quedó al final, en el **Anexo A**, para quien administra.
 
 ---
@@ -25,13 +25,13 @@ Cada movimiento queda en el kardex, a nombre de quien lo registró.
 
 - Un **iPad con internet** (wifi del restaurante).
 - **Safari**, el navegador que viene en el iPad.
-- La **dirección de la app**. ⚠️ POR CONFIRMAR: la dirección pública de Vercel no está escrita en el código. Pídasela a administración y anótela aquí: `https://______________________`
+- La **dirección de la app**: **https://di-egidapp-bopk.vercel.app**
 - Su **usuario y contraseña**, que los crea administración (vea 3.2).
 
 ### 2.2 Pasos
 
 1. Abra **Safari** en el iPad.
-2. Escriba la dirección de la app en la barra de arriba y entre. Aparece la pantalla **SGI Di Égida** con **Usuario** y **Contraseña**.
+2. Escriba en la barra de arriba **di-egidapp-bopk.vercel.app** y entre. Aparece la pantalla **SGI Di Égida** con **Usuario** y **Contraseña**.
 3. Toque el botón **Compartir** de Safari (el cuadrado con una flecha hacia arriba, arriba a la derecha).
 4. Baje en la lista y toque **Agregar a inicio**.
 5. El nombre ya viene como **SGI Di Égida**. Toque **Agregar**.
@@ -49,7 +49,7 @@ La cámara se usa para la **foto de la factura** en **Recibir** y para **Escanea
 
 - La primera vez, el iPad pregunta si la app puede usar la cámara: toque **Permitir**.
 - Si lo negó, la app avisa: «No hay permiso para usar la cámara.». Para darlo: **Ajustes → Safari → Cámara → Permitir** (o, en Safari, toque **«aA»** en la barra de dirección → **Ajustes del sitio web** → **Cámara**). Luego vuelva a abrir el escáner.
-- ⚠️ POR CONFIRMAR: el texto de la app da esa ruta para iPhone; en el iPad los menús se llaman igual, pero no se probó.
+- En el iPad con iPadOS 18 o más reciente, la ruta es **Ajustes → Apps → Safari → Cámara → Permitir**.
 - Sin cámara también se puede: el escáner deja escribir el número del código, y ahí también escribe un **lector de códigos USB o Bluetooth** conectado al iPad.
 
 ### 2.5 Cuando la app se actualiza
@@ -119,7 +119,7 @@ Mensajes: «El usuario va en minúsculas, de 3 a 30 letras, números, punto o gu
 - Cada persona solo cuenta en las zonas de **su área**.
 - Jefe de barra, chef, sous chef y administración también validan productos provisionales y editan el catálogo de su área.
 - Jefe de barra, chef y administración crean y cambian fichas técnicas.
-- ⚠️ POR CONFIRMAR: el menú del **Asesor de servicio** solo incluye **Inicio**; no se encontró en el código una pantalla pensada para ese rol.
+- El **Asesor de servicio** solo ve **Inicio**: no registra ni consulta inventario.
 
 ### 3.4 Cómo se ve la app en el iPad
 
@@ -190,7 +190,7 @@ Lo que el código exige para poder contar:
 - [ ] **Contenido de cada presentación** (por ejemplo, botella de 750 ml). Con él se cuentan **unidades cerradas**. Si nadie lo ha verificado, la app pide confirmarlo al guardar.
 - [ ] **Tara de las botellas** (peso de la botella vacía) para contar la botella abierta pesándola. Se puede registrar desde la misma hoja de conteo.
 - [ ] Revise **¿Listo para arrancar?**. Muestra, por área: **Usuarios del equipo**, **Conteo inicial por zona**, **Insumos sin costo de partida**, **Botellas sin peso de tara**, **Productos provisionales sin validar**, **Posibles duplicados por revisar**, **Fichas de producción**, **Proveedores** e **Insumos sin régimen de conservación**.
-- [ ] Una **balanza en gramos** si va a pesar botellas abiertas. ⚠️ POR CONFIRMAR: el código pide pesos en gramos, pero no dice qué balanza usar.
+- [ ] Una **balanza de cocina en gramos** si va a pesar botellas abiertas: la app pide el peso en gramos.
 
 ---
 
@@ -229,7 +229,7 @@ Hay dos tipos de conteo:
    - ¿Un producto que está en la zona no sale en la lista? Abra **¿Falta un producto en la lista?**, búsquelo y tóquelo: queda marcado «agregado a mano» solo para este conteo.
 6. Atajos opcionales:
    - **Escanear**: cada código de barras leído suma **una cerrada**. Si el código es nuevo, la app pregunta «¿qué producto es?» y lo recuerda en adelante.
-   - **Voz**: diga el producto y la cantidad, por ejemplo «ginebra tres botellas», «limón 1500», «ron pesa 820». Después de cada dictado aparece **Deshacer**. El botón solo aparece si el navegador tiene reconocimiento de voz. ⚠️ POR CONFIRMAR en el iPad: el código lo da por hecho en Chrome de Android y PC; Safari del iPad lo trae, pero no se probó en la app instalada.
+   - **Voz**: diga el producto y la cantidad, por ejemplo «ginebra tres botellas», «limón 1500», «ron pesa 820». Después de cada dictado aparece **Deshacer**. El botón solo aparece si el iPad deja usar el reconocimiento de voz; si no aparece, cuente escribiendo o con **Escanear**.
    - **Buscar en esta zona…** y la casilla **Solo sin contar** para encontrar lo que falta.
 7. Abajo verá el avance: «**N** de M contados» y el botón **Ver los N que faltan**. Debajo dice «Guardado en la app a las …» o, si se cayó la red, «Sin conexión con la app: lo contado está guardado solo en este equipo.».
 8. Toque **Revisar y enviar (N)**. Aparece **Revise antes de enviar** con:
@@ -346,7 +346,7 @@ Administración pidió recontar. Abra la zona: verá el motivo y lo que había c
 Es a propósito: el segundo conteo debe ser a ciegas. Su primer número no se borró: quedó guardado aparte y administración lo ve. Cuente otra vez y envíe. Lo que salga en el segundo conteo es lo que queda.
 
 **El botón «Voz» no aparece.**
-Ese iPad no tiene reconocimiento de voz disponible para la app (⚠️ POR CONFIRMAR en el iPad; el código lo da por hecho en Chrome de Android y PC). Cuente escribiendo o con **Escanear**. Si sale «El navegador no dejó usar el micrófono.», dé el permiso en **Ajustes → Safari → Micrófono**.
+Ese iPad no deja usar el reconocimiento de voz dentro de la app. Cuente escribiendo o con **Escanear**: dan el mismo resultado. Si sale «El navegador no dejó usar el micrófono.», dé el permiso en **Ajustes → Apps → Safari → Micrófono**.
 Otros mensajes de voz: «No entendí la cantidad en «…».», «No entendí qué producto en «…».», «No encontré «…» en esta zona.».
 
 **Escaneé y dice «… no se cuenta en esta zona.».**
@@ -375,6 +375,7 @@ Si ya estaba anulado sale «F2 · Ya estaba anulado.». Si al anular sale «El s
 ## 9. Hoja rápida · Conteo de inventario
 
 > Imprimir y pegar en barra y cocina.
+**App:** ícono **SGI Di Égida** en el iPad · dirección **di-egidapp-bopk.vercel.app** (en Safari).
 
 **ANTES:** reciba y traslade lo pendiente. Al empezar a contar, la zona se bloquea.
 
@@ -400,7 +401,7 @@ Si ya estaba anulado sale «F2 · Ya estaba anulado.». Si al anular sale «El s
 ### A.1 Requisitos previos
 
 - Una cuenta en **Supabase** (base de datos y usuarios). Región sugerida en el repo: **South America (São Paulo)**.
-- **Node.js** y **npm** instalados en el computador. ⚠️ POR CONFIRMAR: el repo no fija una versión de Node (no hay `engines` ni `.nvmrc`). La app usa Next.js 16, que pide una versión reciente de Node.
+- **Node.js** y **npm** instalados en el computador. El repo no fija una versión de Node; Next.js 16 pide una reciente (la 20 o más nueva).
 - **Git** y acceso al repositorio en GitHub (para publicar).
 - Una cuenta en **Vercel** para publicar la app y usarla en celulares e iPad.
 - Opcional: una clave de la API de Anthropic, que se usa para leer la foto de la factura en **Recibir**.
@@ -462,7 +463,7 @@ Abra http://localhost:3000.
 2. En **Root Directory** elija la carpeta `web`.
 3. En **Environment Variables** pegue las variables de `web/.env.produccion`. Ahí **no** va `DATABASE_URL`.
 4. **Deploy**.
-5. En Supabase, en **Authentication → URL Configuration → Site URL**, pegue la dirección que le dio Vercel.
+5. En Supabase, en **Authentication → URL Configuration → Site URL**, pegue la dirección que le dio Vercel. La de Di Égida es `https://di-egidapp-bopk.vercel.app`.
 
 Cada `git push` a `main` vuelve a publicar la app.
 
