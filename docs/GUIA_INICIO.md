@@ -1,140 +1,83 @@
-# Guía básica de inicio · SGI Di Égida
+# Guía de inicio en el iPad · SGI Di Égida
 
-> Hecha a partir del código de este repositorio (diciembre de 2026). Lo que no se pudo confirmar en el código está marcado con **⚠️ POR CONFIRMAR**.
-> Los nombres de pantallas, botones y mensajes se escriben tal como aparecen en la app.
-> Los mensajes que vienen de la base de datos se citan en «usted», como quedan tras la migración `20261204120000_mensajes_de_usted.sql`. ⚠️ POR CONFIRMAR que esa migración ya esté aplicada: si no, algunos mensajes todavía salen tuteando («Escribe…», «Espera un momento»).
+> Hecha a partir del código de este repositorio (diciembre de 2026), para el personal de barra y cocina que opera desde el iPad.
+> Los nombres de pantallas, botones y mensajes se escriben tal como aparecen en la app. Lo que no se pudo confirmar en el código está marcado con **⚠️ POR CONFIRMAR**.
+> La instalación técnica del servidor (Supabase, Vercel) quedó al final, en el **Anexo A**, para quien administra.
 
 ---
 
 ## 1. ¿Qué es esta app y para qué sirve?
 
-SGI Di Égida es la app de inventario de barra y cocina. Con ella se recibe mercancía de los proveedores, se producen lotes con su ficha técnica, se trasladan productos entre zonas, se reportan pérdidas y se **cuenta el inventario por zona**.
+SGI Di Égida es la app de inventario de barra y cocina. Desde el iPad se recibe mercancía de los proveedores (con foto de la factura), se producen lotes con su ficha técnica, se trasladan productos entre zonas, se reportan pérdidas y se **cuenta el inventario por zona**.
 Cada movimiento queda en el kardex, a nombre de quien lo registró.
-Funciona en el navegador del celular, del iPad o del computador y se puede instalar como app en la pantalla de inicio.
-**Solo registra con internet**: sin conexión no se guarda nada.
+
+- **Se instala en el iPad** como una app más, con su ícono en la pantalla de inicio. No viene de la App Store: se agrega desde Safari.
+- **Solo registra con internet.** Sin conexión no se guarda nada; lo que lleva a medias (un conteo, una recepción) sigue guardado en el iPad.
+- **El iPad se puede compartir.** Cada persona entra con su usuario, y la sesión se cierra sola tras **15 minutos** sin uso.
 
 ---
 
-## 2. Instalación (para quien administra)
+## 2. Instalar la app en el iPad
 
-> Esta sección es la única con términos técnicos. El paso a paso completo también está en `INSTALAR.md`.
+> Se hace una sola vez por iPad. No necesita cuenta de Apple ni App Store.
 
-### 2.1 Requisitos previos
+### 2.1 Qué necesita
 
-- Una cuenta en **Supabase** (base de datos y usuarios). Región sugerida en el repo: **South America (São Paulo)**.
-- **Node.js** y **npm** instalados en el computador. ⚠️ POR CONFIRMAR: el repo no fija una versión de Node (no hay `engines` ni `.nvmrc`). La app usa Next.js 16, que pide una versión reciente de Node.
-- **Git** y acceso al repositorio en GitHub (para publicar).
-- Una cuenta en **Vercel** para publicar la app y usarla en celulares e iPad.
-- Opcional: una clave de la API de Anthropic, que se usa para leer la foto de la factura en **Recibir**.
+- Un **iPad con internet** (wifi del restaurante).
+- **Safari**, el navegador que viene en el iPad.
+- La **dirección de la app**. ⚠️ POR CONFIRMAR: la dirección pública de Vercel no está escrita en el código. Pídasela a administración y anótela aquí: `https://______________________`
+- Su **usuario y contraseña**, que los crea administración (vea 3.2).
 
 ### 2.2 Pasos
 
-**Paso 1. Crear el proyecto en Supabase**
+1. Abra **Safari** en el iPad.
+2. Escriba la dirección de la app en la barra de arriba y entre. Aparece la pantalla **SGI Di Égida** con **Usuario** y **Contraseña**.
+3. Toque el botón **Compartir** de Safari (el cuadrado con una flecha hacia arriba, arriba a la derecha).
+4. Baje en la lista y toque **Agregar a inicio**.
+5. El nombre ya viene como **SGI Di Égida**. Toque **Agregar**.
+6. En la pantalla de inicio del iPad aparece el ícono **SGI Di Égida** (verde con el monograma). De aquí en adelante, abra la app desde ese ícono, no desde Safari.
 
-1. En supabase.com, entre a **New project**.
-2. En **Authentication → Sign In / Providers → Email**:
-   - apague **Allow new users to sign up**, porque solo administración crea usuarios;
-   - apague **Confirm email**, porque los usuarios no tienen correo real.
+### 2.3 Cómo saber que quedó bien
 
-**Paso 2. Llenar las variables de entorno**
+- Al tocar el ícono, la app abre **a pantalla completa**, sin la barra de direcciones de Safari.
+- Funciona con el iPad **horizontal o vertical**; la pantalla se acomoda sola (vea 3.4).
+- Si entra y ve **Inicio** con el menú de su rol, quedó lista.
 
-Copie `web/.env.example` a `web/.env.local` y llénelo (vea la tabla de 2.3).
+### 2.4 Permiso de la cámara
 
-**Paso 3. Instalar la base de datos** (desde la carpeta raíz del proyecto)
+La cámara se usa para la **foto de la factura** en **Recibir** y para **Escanear** códigos de barras y etiquetas de lote (en **Contar**, **Recibir** y **Producir**).
 
-```powershell
-npm install
-```
+- La primera vez, el iPad pregunta si la app puede usar la cámara: toque **Permitir**.
+- Si lo negó, la app avisa: «No hay permiso para usar la cámara.». Para darlo: **Ajustes → Safari → Cámara → Permitir** (o, en Safari, toque **«aA»** en la barra de dirección → **Ajustes del sitio web** → **Cámara**). Luego vuelva a abrir el escáner.
+- ⚠️ POR CONFIRMAR: el texto de la app da esa ruta para iPhone; en el iPad los menús se llaman igual, pero no se probó.
+- Sin cámara también se puede: el escáner deja escribir el número del código, y ahí también escribe un **lector de códigos USB o Bluetooth** conectado al iPad.
 
-```powershell
-npm run bd:instalar
-```
+### 2.5 Cuando la app se actualiza
 
-Si solo quiere ver qué falta aplicar, sin cambiar nada:
+La app se actualiza sola cuando administración publica cambios: no hay que reinstalarla.
+Si una pantalla se ve rara después de una actualización, cierre la app (deslice hacia arriba desde el borde de abajo y quítela) y ábrala otra vez desde el ícono.
 
-```powershell
-npm run bd:instalar -- --ver
-```
+### 2.6 Problemas al instalar
 
-**Paso 4. Crear el primer administrador**
-
-```powershell
-npm --prefix web install
-```
-
-```powershell
-npm --prefix web run crear-usuario -- anthony "Nombre Completo" admin
-```
-
-La contraseña se pide en la terminal (mínimo 8 caracteres). Si corre `npm --prefix web run crear-usuario` sin datos, el script pregunta usuario, nombre, rol y contraseña uno por uno. El resto del equipo se crea desde la app, en **Usuarios**.
-
-Roles que acepta el script: `admin`, `jefe_bar`, `aux_bar`, `chef`, `sous_chef`, `aux_cocina`, `servicio`, `auditor`.
-
-**Paso 5. Probar en el computador**
-
-```powershell
-npm --prefix web run dev
-```
-
-Abra http://localhost:3000.
-
-**Paso 6. Publicar (para usarla en celulares y iPad)**
-
-1. En Vercel: **Add New → Project** e importe el repositorio.
-2. En **Root Directory** elija la carpeta `web`.
-3. En **Environment Variables** pegue las variables de `web/.env.produccion`. Ahí **no** va `DATABASE_URL`.
-4. **Deploy**.
-5. En Supabase, en **Authentication → URL Configuration → Site URL**, pegue la dirección que le dio Vercel.
-
-Cada `git push` a `main` vuelve a publicar la app.
-
-**Instalarla en el equipo:** en iPhone o iPad, Safari → Compartir → **Agregar a inicio**. En Android, Chrome → menú → **Instalar app**.
-
-### 2.3 Variables de entorno
-
-Archivo: `web/.env.local`. Nunca se sube a GitHub. Los valores de abajo son de ejemplo.
-
-| Variable | ¿Obligatoria? | Para qué | Ejemplo |
-|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Dirección del proyecto Supabase | `https://xxxxxxxx.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Clave pública (`anon`) de Supabase | `eyJ...` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Sí | Crear usuarios (pantalla **Usuarios** y `crear-usuario`). Solo servidor | `eyJ...` |
-| `DATABASE_URL` | Solo para instalar la base | La usa `npm run bd:instalar`. Lleva la contraseña de la base: **nunca** va a Vercel | `postgresql://postgres.xxxxxxxx:CONTRASEÑA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres` |
-| `NEXT_PUBLIC_DOMINIO_USUARIOS` | No (por defecto `usuarios.diegida.local`) | Dominio interno: el usuario `frank.motato` entra como `frank.motato@<dominio>` | `usuarios.diegida.local` |
-| `ANTHROPIC_API_KEY` | No | Leer la foto de la factura en **Recibir**. Sin ella, las líneas se digitan a mano | `sk-ant-...` |
-
-### 2.4 Cómo saber que quedó bien instalada
-
-- Al final de `npm run bd:instalar` sale: `✔ Base al día: N genéricos · N productos (N provisionales) · N pares por revisar en la app.`
-- Si la vuelve a correr y no hay nada pendiente, sale: `✔ La base está al día.`
-- `crear-usuario` termina con: `✔ <usuario> (<rol>) creado. Entra con el usuario «<usuario>».`
-- Entre a la app con ese usuario: debe ver **Inicio** y el menú de su rol.
-- Con el administrador, abra **¿Listo para arrancar?**: muestra qué falta para operar (vea la sección 5).
-
-### 2.5 Errores frecuentes al instalar
-
-| Mensaje | Qué pasa | Qué hacer |
-|---|---|---|
-| `Falta DATABASE_URL (en web/.env.local o en el entorno)…` | No está la cadena de conexión | Copie la de Supabase → **Connect** → **Session pooler** en `web/.env.local` |
-| `✘ La base ya tiene tablas del SGI pero no registro de versiones…` | Se aplicaron migraciones a mano | Revise a mano qué migraciones tiene la base antes de seguir |
-| `→ archivo.sql … FALLÓ` y `No se aplicó nada de este archivo; lo anterior quedó aplicado.` | Un archivo falló | Corrija la causa que muestra el mensaje y vuelva a correr `npm run bd:instalar`: retoma donde iba |
-| `⚠ archivo.sql cambió después de aplicarla…` | Se editó una migración ya aplicada | No edite migraciones aplicadas; cree una nueva |
-| `⚠ Falta supabase/datos/archivo.sql…` | Falta un archivo de datos | Genérelo con el script `npm run migracion:…` que corresponda |
-| `Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en web/.env.local.` | `crear-usuario` no encuentra las claves | Llene esas dos variables |
-| `La contraseña es muy corta: mínimo 8 caracteres.` | Contraseña inicial corta | Use 8 caracteres o más |
+| Qué pasa | Qué hacer |
+|---|---|
+| No aparece **Agregar a inicio** | Revise que esté en **Safari** y no dentro de otra app (WhatsApp, correo). Copie la dirección y ábrala en Safari |
+| Sale **Sin conexión**: «Este equipo no tiene internet. Nada de lo que registre se guarda sin conexión…» | Conecte el iPad al wifi y toque **Reintentar** |
+| El ícono abre Safari con la barra de direcciones | Bórrelo de la pantalla de inicio y vuelva a hacer los pasos de 2.2 desde Safari |
+| La cámara no abre | Dé el permiso (2.4). Si sigue, use **Elegir archivo** en Recibir o escriba el código a mano |
 
 ---
 
-## 3. Primer ingreso
+## 3. Primer ingreso y uso diario en el iPad
 
 ### 3.1 Cómo entrar
 
-1. Abra la app. Aparece la pantalla **SGI Di Égida** con los campos **Usuario** y **Contraseña**.
+1. Toque el ícono **SGI Di Égida**. Aparece la pantalla **SGI Di Égida** con los campos **Usuario** y **Contraseña** y el texto «Cada persona entra con su usuario: lo que registra queda a su nombre.».
 2. Escriba su usuario corto (por ejemplo `frank.motato`), no un correo.
 3. Toque **Entrar**.
-4. Si administración le creó la cuenta, la app lo lleva primero a **Mi cuenta** para que cambie la contraseña temporal:
+4. Si administración le creó la cuenta, la app lo lleva primero a **Mi cuenta** («Entró con una contraseña temporal. Antes de seguir, póngale una suya: lo que registre queda a su nombre.»):
    - **Contraseña temporal (la que le dio administración)**
-   - **Contraseña nueva** (mínimo 8 caracteres)
+   - **Contraseña nueva** (mínimo 8 caracteres; solo usted la conoce)
    - **Repita la contraseña nueva**
    - Botón **Cambiar contraseña**
 
@@ -144,14 +87,20 @@ Mensajes posibles al entrar:
 - «Usuario o contraseña incorrectos.»
 - «No hay conexión con el servidor. Revise la red e inténtelo otra vez.»
 - «Su usuario no tiene un perfil activo. Pídale a administración que lo active.»
-- «La sesión se cerró por inactividad. Entre de nuevo: lo que tenía a medias sigue guardado en este equipo.» (la sesión se cierra tras **15 minutos** sin uso)
+- «La sesión se cerró por inactividad. Entre de nuevo: lo que tenía a medias sigue guardado en este equipo.»
 
-Para salir: **Mi cuenta** (toque su nombre arriba a la derecha) → **Salir de la app**.
+¿Olvidó la contraseña? Pídale a administración que le dé una temporal desde la pantalla **Usuarios**.
 
-### 3.2 Cómo crea usuarios administración
+### 3.2 Un iPad para varias personas
 
-**Usuarios** → campos **Nombre completo**, **Usuario** (minúsculas, sin espacios: `frank.motato`), **Rol**, **Contraseña inicial** (mínimo 8 caracteres) y las áreas (**Bar** / **Cocina**) → botón **Crear usuario**.
+El iPad de barra o de cocina lo usa todo el turno. Para que cada registro quede a nombre de quien lo hizo:
 
+- **Cada persona entra con su propio usuario.** Nunca registre con la sesión de otra persona.
+- **Al terminar, salga:** toque su nombre arriba a la derecha (**Mi cuenta**) → **Salir de la app**.
+- **Si se le olvida, la app sale sola** tras **15 minutos** sin tocarla. Un minuto antes avisa: «Sin uso: la sesión se cierra en N s. Toque la pantalla para seguir.».
+- **Lo que quedó a medias no se pierde:** los borradores de conteos, recepciones y pérdidas siguen guardados en el iPad. Un conteo además queda guardado en la app y se puede seguir desde otro equipo (vea 6).
+
+**Cómo crea usuarios administración:** **Usuarios** → campos **Nombre completo**, **Usuario** (minúsculas, sin espacios: `frank.motato`), **Rol**, **Contraseña inicial** (mínimo 8 caracteres) y las áreas (**Bar** / **Cocina**) → botón **Crear usuario**.
 Mensajes: «El usuario va en minúsculas, de 3 a 30 letras, números, punto o guion (ej.: frank.motato).», «Falta el nombre completo.», «La contraseña debe tener al menos 8 caracteres.», «Elija un rol.», «El usuario «…» ya existe.».
 
 ### 3.3 Roles y qué puede hacer cada uno
@@ -172,13 +121,25 @@ Mensajes: «El usuario va en minúsculas, de 3 a 30 letras, números, punto o gu
 - Jefe de barra, chef y administración crean y cambian fichas técnicas.
 - ⚠️ POR CONFIRMAR: el menú del **Asesor de servicio** solo incluye **Inicio**; no se encontró en el código una pantalla pensada para ese rol.
 
-### 3.4 Dónde está el menú
+### 3.4 Cómo se ve la app en el iPad
 
-- **Celular e iPad vertical:** barra abajo con **Inicio**, tres pantallas de uso diario y **Más** con el resto.
+**iPad horizontal** (acostado):
+- A la izquierda queda el **menú lateral** con todas las pantallas de su rol, agrupadas en **Operación**, **Gestión**, **Catálogo** y **Administración**.
+- Abajo del menú está **Plegar menú** («), que lo deja solo con íconos para ganar espacio; con » vuelve a mostrar los nombres.
+
+**iPad vertical** (parado):
+- Abajo queda una **barra** con **Inicio**, tres pantallas de uso diario y **Más** (abre **Más pantallas** con el resto).
   - Barra y cocina: **Recibir**, **Producir**, **Contar**.
   - Administración: **Consulta**, **Alertas**, **Carta**.
   - Auditoría: **Historial**, **Existencias**, **Registro**.
-- **iPad horizontal y computador:** menú lateral agrupado en **Operación**, **Gestión**, **Catálogo** y **Administración**. Se puede plegar con **Plegar menú**.
+- Barra y cocina ven además el botón redondo **Registrar** abajo a la derecha. Abre **¿Qué va a registrar?** con **Recibir**, **Producir**, **Reportar pérdida** y **Trasladar**. Se esconde en las pantallas que ya tienen su barra para guardar.
+
+**En las dos posiciones:**
+- Arriba a la derecha está su nombre con el rol (abre **Mi cuenta**) y el botón para cambiar entre **tema claro** y **tema oscuro**.
+- Para barra la app arranca en tema oscuro. En **Mi cuenta → Tema** se elige **Claro**, **Oscuro** o **Automático** («Se guarda en este equipo. «Automático» sigue al celular o iPad; en la barra conviene «Oscuro».»).
+
+> Para contar o recibir, el iPad **vertical** deja el botón **Registrar** a la mano. Para revisar listas largas (Aprobar conteos, Existencias, Consulta), el **horizontal** muestra más columnas.
+
 
 ---
 
@@ -243,7 +204,7 @@ Hay dos tipos de conteo:
 **Tres reglas que conviene saber:**
 
 - **La zona se bloquea mientras se cuenta.** Desde que escribe el primer número, nadie puede recibir, trasladar, producir, reportar pérdidas ni anular en esa zona hasta que usted envíe o cancele el conteo. El bloqueo se suelta solo a las **6 horas** sin cambios.
-- **Lo contado se guarda en la app.** Si cambia de celular o se le apaga, entra a la misma zona desde otro equipo y sigue donde iba.
+- **Lo contado se guarda en la app.** Si el iPad se queda sin batería o cambia de iPad, entra a la misma zona desde otro equipo y sigue donde iba.
 - **El conteo espera la aprobación de administración.** Al enviarlo, el kardex no cambia hasta que administración lo apruebe. El conteo que hace administración se aplica de una vez.
 
 ### 6.1 Pasos
@@ -268,7 +229,7 @@ Hay dos tipos de conteo:
    - ¿Un producto que está en la zona no sale en la lista? Abra **¿Falta un producto en la lista?**, búsquelo y tóquelo: queda marcado «agregado a mano» solo para este conteo.
 6. Atajos opcionales:
    - **Escanear**: cada código de barras leído suma **una cerrada**. Si el código es nuevo, la app pregunta «¿qué producto es?» y lo recuerda en adelante.
-   - **Voz** (Chrome en Android y PC): diga el producto y la cantidad, por ejemplo «ginebra tres botellas», «limón 1500», «ron pesa 820». Después de cada dictado aparece **Deshacer**.
+   - **Voz**: diga el producto y la cantidad, por ejemplo «ginebra tres botellas», «limón 1500», «ron pesa 820». Después de cada dictado aparece **Deshacer**. El botón solo aparece si el navegador tiene reconocimiento de voz. ⚠️ POR CONFIRMAR en el iPad: el código lo da por hecho en Chrome de Android y PC; Safari del iPad lo trae, pero no se probó en la app instalada.
    - **Buscar en esta zona…** y la casilla **Solo sin contar** para encontrar lo que falta.
 7. Abajo verá el avance: «**N** de M contados» y el botón **Ver los N que faltan**. Debajo dice «Guardado en la app a las …» o, si se cayó la red, «Sin conexión con la app: lo contado está guardado solo en este equipo.».
 8. Toque **Revisar y enviar (N)**. Aparece **Revise antes de enviar** con:
@@ -279,7 +240,7 @@ Hay dos tipos de conteo:
 9. Toque **Enviar a aprobación** (administración ve **Guardar y aplicar**) o **Seguir contando** para volver.
 10. Si todo está bien, aparece **Conteo enviado a aprobación: PEN-…**: «Administración lo revisa: las diferencias se aplican al kardex cuando lo apruebe. La zona ya quedó libre para recibir y trasladar.». Si es administración: **Conteo guardado: CON-…**.
 
-> **Lo que no cuente no cambia.** Puede contar una zona por partes. Lo que va escribiendo se guarda en la app y en el equipo aunque cierre la página o se bloquee el celular, hasta que lo envíe.
+> **Lo que no cuente no cambia.** Puede contar una zona por partes. Lo que va escribiendo se guarda en la app y en el equipo aunque cierre la app o se bloquee el iPad, hasta que lo envíe.
 >
 > **Cambiar entre conteo inicial y normal no borra nada:** la app avisa «Lleva N producto(s) en el conteo …. No se pierden: quedan guardados y los encuentra al volver.».
 
@@ -314,7 +275,7 @@ Mensajes de la tara:
 | «…: no tiene tara registrada; no se puede convertir el peso.» | Escribió peso pero el producto no tiene tara | Registre la tara (6.2) o cuente en ml |
 | «…: falta la densidad para pasar gramos a ml.» | Falta la densidad del licor | Avise al jefe del área |
 | «…: ya tiene kardex; su diferencia va en un conteo normal.» | Intentó un conteo inicial de un producto que ya tiene movimientos | Use **Conteo normal** |
-| «La fecha es futura (…).» | La fecha del equipo está adelantada | Revise la fecha del celular o iPad |
+| «La fecha es futura (…).» | La fecha del equipo está adelantada | En el iPad: **Ajustes → General → Fecha y hora** → **Ajustar automáticamente** |
 | «El conteo inicial lo registra Administración o el jefe del área.» | Su rol no puede hacer el conteo inicial | Pídale al jefe del área |
 | «Sin permiso para contar en ….» | La zona no es de su área | Cuente solo en su área |
 | «Esta zona todavía no tiene conteo inicial: ningún producto tiene kardex. Lo hace el jefe del área o administración…» | Nadie ha hecho el conteo inicial de esa zona | Pídale al jefe que lo haga primero |
@@ -354,6 +315,7 @@ Mensajes de la tara:
 6. **Lea el resumen antes de enviar.** En **Revise antes de enviar** mire cuántos quedan sin contar y los marcados «No hay»; use **Ver cuáles** para no dejar productos por fuera sin querer.
 7. **Use No hay** cuando el producto no esté, en vez de dejarlo en blanco. En blanco significa «no lo conté» y el saldo no cambia.
 8. **Termine en la misma jornada.** Lo contado se guarda en la app, pero la zona queda bloqueada hasta que envíe (o hasta 6 horas sin cambios).
+9. **Cargue el iPad y revise el wifi de la zona antes de empezar.** Sin internet la app no envía; en bodegas o cuartos fríos donde la señal es débil, cuente y envíe donde vuelva la red: lo contado sigue guardado en el iPad.10. **Salga al terminar** (**Mi cuenta → Salir de la app**), para que la siguiente persona no registre a su nombre.
 
 ---
 
@@ -371,7 +333,7 @@ Abra **¿Falta un producto en la lista?** y agréguelo para este conteo. Para qu
 **Quiero recibir o trasladar y dice «La zona «…» se está contando (…, desde las …)…».**
 Alguien tiene abierto el conteo de esa zona. Espere a que lo envíe. Si quedó abierto por olvido, el jefe del área o administración lo liberan desde **Contar** → la zona → **Liberar la zona**. Se suelta solo a las 6 horas sin cambios.
 
-**Empecé a contar en un celular y sigo en otro.**
+**Empecé a contar en un iPad y sigo en otro.**
 Entre a la misma zona: lo contado está guardado en la app. Si otra persona empezó el conteo, toque **Tomar el conteo**.
 
 **Envié el conteo pero las existencias no cambiaron.**
@@ -384,7 +346,7 @@ Administración pidió recontar. Abra la zona: verá el motivo y lo que había c
 Es a propósito: el segundo conteo debe ser a ciegas. Su primer número no se borró: quedó guardado aparte y administración lo ve. Cuente otra vez y envíe. Lo que salga en el segundo conteo es lo que queda.
 
 **El botón «Voz» no aparece.**
-Su navegador no tiene reconocimiento de voz. Funciona en Chrome (Android y PC). Si sale «El navegador no dejó usar el micrófono.», dé permiso al micrófono.
+Ese iPad no tiene reconocimiento de voz disponible para la app (⚠️ POR CONFIRMAR en el iPad; el código lo da por hecho en Chrome de Android y PC). Cuente escribiendo o con **Escanear**. Si sale «El navegador no dejó usar el micrófono.», dé el permiso en **Ajustes → Safari → Micrófono**.
 Otros mensajes de voz: «No entendí la cantidad en «…».», «No entendí qué producto en «…».», «No encontré «…» en esta zona.».
 
 **Escaneé y dice «… no se cuenta en esta zona.».**
@@ -394,10 +356,10 @@ Ese producto es de otra área o ya tiene kardex (en un conteo inicial). Cuéntel
 «…: se cuenta en g; escriba la cantidad.» El escáner solo suma unidades cerradas; escriba la cantidad a mano.
 
 **Se cerró la sesión mientras contaba.**
-Pasa tras 15 minutos sin uso. Entre de nuevo: lo contado sigue guardado en la app y en ese equipo.
+Pasa tras 15 minutos sin uso. Entre de nuevo: lo contado sigue guardado en la app y en ese iPad.
 
 **Sale «Sin conexión».**
-«Nada de lo que registre se guarda sin conexión.» Espere a que vuelva la red y toque **Reintentar**. Lo que lleva contado sigue en el equipo.
+«Nada de lo que registre se guarda sin conexión.» Espere a que vuelva la red y toque **Reintentar**. Lo que lleva contado sigue en el iPad.
 
 **Un conteo aprobado tenía un error.**
 Pídale al jefe del área o a administración que lo anule desde **Historial**, con un motivo de al menos 15 caracteres. Después se cuenta otra vez.
@@ -405,6 +367,8 @@ Si ya estaba anulado sale «F2 · Ya estaba anulado.». Si al anular sale «El s
 
 **Ya hay tara pero está mal.**
 «… ya tiene tara (… g): solo el jefe del área la cambia.» Pídaselo al jefe de barra o a administración.
+
+---
 
 ---
 
@@ -424,4 +388,116 @@ Si ya estaba anulado sale «F2 · Ya estaba anulado.». Si al anular sale «El s
 8. Administración aprueba, devuelve o rechaza. Si sale **Devuelto**, abra la zona y corrija.
 
 **Listo cuando ve:** «Conteo enviado a aprobación: PEN-…».
-**¿Cambió de celular?** Abra la misma zona: lo contado sigue ahí.
+**¿Cambió de iPad?** Abra la misma zona: lo contado sigue ahí.
+**Al terminar:** su nombre arriba a la derecha → **Salir de la app**.
+
+---
+
+## Anexo A. Instalación del servidor (para quien administra)
+
+> Esta parte es la única con términos técnicos y se hace una sola vez, desde un computador. El paso a paso completo también está en `INSTALAR.md`.
+
+### A.1 Requisitos previos
+
+- Una cuenta en **Supabase** (base de datos y usuarios). Región sugerida en el repo: **South America (São Paulo)**.
+- **Node.js** y **npm** instalados en el computador. ⚠️ POR CONFIRMAR: el repo no fija una versión de Node (no hay `engines` ni `.nvmrc`). La app usa Next.js 16, que pide una versión reciente de Node.
+- **Git** y acceso al repositorio en GitHub (para publicar).
+- Una cuenta en **Vercel** para publicar la app y usarla en celulares e iPad.
+- Opcional: una clave de la API de Anthropic, que se usa para leer la foto de la factura en **Recibir**.
+
+### A.2 Pasos
+
+**Paso 1. Crear el proyecto en Supabase**
+
+1. En supabase.com, entre a **New project**.
+2. En **Authentication → Sign In / Providers → Email**:
+   - apague **Allow new users to sign up**, porque solo administración crea usuarios;
+   - apague **Confirm email**, porque los usuarios no tienen correo real.
+
+**Paso 2. Llenar las variables de entorno**
+
+Copie `web/.env.example` a `web/.env.local` y llénelo (vea la tabla de 2.3).
+
+**Paso 3. Instalar la base de datos** (desde la carpeta raíz del proyecto)
+
+```powershell
+npm install
+```
+
+```powershell
+npm run bd:instalar
+```
+
+Si solo quiere ver qué falta aplicar, sin cambiar nada:
+
+```powershell
+npm run bd:instalar -- --ver
+```
+
+**Paso 4. Crear el primer administrador**
+
+```powershell
+npm --prefix web install
+```
+
+```powershell
+npm --prefix web run crear-usuario -- anthony "Nombre Completo" admin
+```
+
+La contraseña se pide en la terminal (mínimo 8 caracteres). Si corre `npm --prefix web run crear-usuario` sin datos, el script pregunta usuario, nombre, rol y contraseña uno por uno. El resto del equipo se crea desde la app, en **Usuarios**.
+
+Roles que acepta el script: `admin`, `jefe_bar`, `aux_bar`, `chef`, `sous_chef`, `aux_cocina`, `servicio`, `auditor`.
+
+**Paso 5. Probar en el computador**
+
+```powershell
+npm --prefix web run dev
+```
+
+Abra http://localhost:3000.
+
+**Paso 6. Publicar (para usarla en celulares y iPad)**
+
+1. En Vercel: **Add New → Project** e importe el repositorio.
+2. En **Root Directory** elija la carpeta `web`.
+3. En **Environment Variables** pegue las variables de `web/.env.produccion`. Ahí **no** va `DATABASE_URL`.
+4. **Deploy**.
+5. En Supabase, en **Authentication → URL Configuration → Site URL**, pegue la dirección que le dio Vercel.
+
+Cada `git push` a `main` vuelve a publicar la app.
+
+**Instalarla en el iPad:** vea la sección 2 de esta guía. En Android: Chrome → menú → **Instalar app**.
+
+### A.3 Variables de entorno
+
+Archivo: `web/.env.local`. Nunca se sube a GitHub. Los valores de abajo son de ejemplo.
+
+| Variable | ¿Obligatoria? | Para qué | Ejemplo |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Dirección del proyecto Supabase | `https://xxxxxxxx.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | Clave pública (`anon`) de Supabase | `eyJ...` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Sí | Crear usuarios (pantalla **Usuarios** y `crear-usuario`). Solo servidor | `eyJ...` |
+| `DATABASE_URL` | Solo para instalar la base | La usa `npm run bd:instalar`. Lleva la contraseña de la base: **nunca** va a Vercel | `postgresql://postgres.xxxxxxxx:CONTRASEÑA@aws-0-sa-east-1.pooler.supabase.com:5432/postgres` |
+| `NEXT_PUBLIC_DOMINIO_USUARIOS` | No (por defecto `usuarios.diegida.local`) | Dominio interno: el usuario `frank.motato` entra como `frank.motato@<dominio>` | `usuarios.diegida.local` |
+| `ANTHROPIC_API_KEY` | No | Leer la foto de la factura en **Recibir**. Sin ella, las líneas se digitan a mano | `sk-ant-...` |
+
+### A.4 Cómo saber que quedó bien instalada
+
+- Al final de `npm run bd:instalar` sale: `✔ Base al día: N genéricos · N productos (N provisionales) · N pares por revisar en la app.`
+- Si la vuelve a correr y no hay nada pendiente, sale: `✔ La base está al día.`
+- `crear-usuario` termina con: `✔ <usuario> (<rol>) creado. Entra con el usuario «<usuario>».`
+- Entre a la app con ese usuario: debe ver **Inicio** y el menú de su rol.
+- Con el administrador, abra **¿Listo para arrancar?**: muestra qué falta para operar (vea la sección 5).
+
+### A.5 Errores frecuentes al instalar
+
+| Mensaje | Qué pasa | Qué hacer |
+|---|---|---|
+| `Falta DATABASE_URL (en web/.env.local o en el entorno)…` | No está la cadena de conexión | Copie la de Supabase → **Connect** → **Session pooler** en `web/.env.local` |
+| `✘ La base ya tiene tablas del SGI pero no registro de versiones…` | Se aplicaron migraciones a mano | Revise a mano qué migraciones tiene la base antes de seguir |
+| `→ archivo.sql … FALLÓ` y `No se aplicó nada de este archivo; lo anterior quedó aplicado.` | Un archivo falló | Corrija la causa que muestra el mensaje y vuelva a correr `npm run bd:instalar`: retoma donde iba |
+| `⚠ archivo.sql cambió después de aplicarla…` | Se editó una migración ya aplicada | No edite migraciones aplicadas; cree una nueva |
+| `⚠ Falta supabase/datos/archivo.sql…` | Falta un archivo de datos | Genérelo con el script `npm run migracion:…` que corresponda |
+| `Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en web/.env.local.` | `crear-usuario` no encuentra las claves | Llene esas dos variables |
+| `La contraseña es muy corta: mínimo 8 caracteres.` | Contraseña inicial corta | Use 8 caracteres o más |
+
