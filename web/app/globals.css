@@ -792,6 +792,15 @@ button[aria-busy='true']::before { content: ''; width: 1em; height: 1em; border-
 /* PROD-09: destino propuesto */
 .destino-propuesto { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .7rem; border-radius: var(--radio);
                      background: var(--tenue); border: 1px solid var(--borde); }
+/* otra parte del lote que va a otra zona */
+.parte-zona { margin-top: .7rem; padding: .6rem .7rem; border-radius: var(--radio); border: 1px solid var(--borde); background: var(--tenue); }
+.parte-zona .fila-entre { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+.parte-zona-campos { display: grid; grid-template-columns: 1fr 9rem; gap: .5rem; align-items: center; }
+.peso-chico { display: flex; align-items: center; margin: 0; border: 2px solid var(--borde); border-radius: var(--radio); background: var(--tarjeta); overflow: hidden; }
+.peso-chico:focus-within { border-color: var(--tinta); }
+.peso-chico input { border: 0; min-height: var(--toque); font-size: 1.15rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; background: transparent; min-width: 0; }
+.peso-chico input:focus { outline: none; }
+.peso-chico span { padding: 0 .6rem 0 .2rem; color: var(--suave); font-weight: 600; }
 
 /* ---------------------------------------------------------------- Fase 3 · Contar */
 .hoja-cab { position: sticky; top: var(--alto-barra); z-index: 5; background: var(--fondo); padding: .5rem 0; }

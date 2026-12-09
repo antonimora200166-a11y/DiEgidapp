@@ -113,6 +113,10 @@ export default async function DetalleLote({ params }: { params: Promise<{ codigo
   const est = ESTADO_LOTE[l.estado];
   const app = t.origen === 'APP';
   const desvio = l.desvio_pp as number | null;
+  // lo que quedó en cada zona; si el lote se repartió, son varias partes con su propio vencimiento
+  type Parte = { ubicacion: string; zona: string; cantidad: number; neto_g: number | null; conservacion: string | null; vence: string | null };
+  const partes: Parte[] = app && l.id ? ((await supabase.rpc('lote_destinos_de', { p_lote: l.id })).data as Parte[] | null) ?? [] : [];
+  const repartido = partes.length > 1;
 
   return (
     <>
@@ -121,7 +125,7 @@ export default async function DetalleLote({ params }: { params: Promise<{ codigo
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '.9rem' }}>
         <div>
           <h1 className="m-0">{l.mpi}</h1>
-          <span className="cod">{l.codigo} · {fecha(l.fecha)}{app ? ` · ${l.responsable}` : ' · SGI-COSTOS'}{l.zona ? ` · ${l.zona}` : ''}</span>
+          <span className="cod">{l.codigo} · {fecha(l.fecha)}{app ? ` · ${l.responsable}` : ' · SGI-COSTOS'}{repartido ? ` · ${partes.map((x) => x.zona).join(' y ')}` : l.zona ? ` · ${l.zona}` : ''}</span>
           {app && <div className="suave texto-mini">Registró {String(l.usuario ?? '—')}{l.registrado_en ? ` el ${new Date(String(l.registrado_en)).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
             {l.ficha ? <> · ficha <Link href={`/fichas/${l.generico_id}${l.ficha_id ? `?v=${l.ficha_id}` : ''}`}>{String(l.ficha)}</Link></> : ' · sin ficha'}</div>}
         </div>
@@ -140,9 +144,23 @@ export default async function DetalleLote({ params }: { params: Promise<{ codigo
           {desvio !== null && desvio !== undefined && <small>{desvio > 0 ? '+' : ''}{num(desvio, 1)} pp vs ficha</small>}</div>
         {vePesos && <div className={`cifra${l.estado_costo !== 'COMPLETO' ? ' alerta' : ''}`}><span>Costo</span><b>{pesos(l.costo_total as number | null)}</b>
           <small>{l.estado_costo === 'COMPLETO' ? `${pesos(l.costo_unitario as number | null, 2)}/${app ? ub : 'g'}` : 'parcial'}</small></div>}
-        <div className="cifra"><span>Vence</span><b>{l.vence ? fecha(l.vence) : '—'}</b>{l.conservacion ? <small>{String(l.conservacion)}</small> : null}</div>
+        <div className="cifra"><span>Vence</span><b>{l.vence ? fecha(l.vence) : '—'}</b>{repartido ? <small>la parte que vence primero</small> : l.conservacion ? <small>{String(l.conservacion)}</small> : null}</div>
         {app && <div className="cifra"><span>Queda</span><b>{num(l.restante, 1)}</b><small>{ub}</small></div>}
       </div>
+      {repartido && (
+        <section className="tarjeta pagina-ancha">
+          <h2 className="sec-tit">Dónde quedó guardado</h2>
+          <ul className="renglones">
+            {partes.map((x) => (
+              <li key={x.ubicacion}>
+                <span><strong>{x.zona}</strong>
+                  <span className="suave bloque texto-mini">{x.conservacion ?? 'sin almacenamiento'}{x.vence ? ` · vence ${fecha(x.vence)}` : ''}</span></span>
+                <strong className="n">{x.neto_g != null && ub !== 'und' ? `${num(x.neto_g)} g` : `${num(x.cantidad, 1)} ${ub}`}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {Array.isArray(l.avisos) && (l.avisos as string[]).length > 0 && <div className="aviso pagina-ancha"><ul className="m-0">{(l.avisos as string[]).map((a) => <li key={a}>{a}</li>)}</ul></div>}
       {Boolean(l.observaciones) && <p className="suave pagina-ancha">Observaciones: {String(l.observaciones)}</p>}
 
