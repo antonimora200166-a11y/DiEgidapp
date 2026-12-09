@@ -6,6 +6,8 @@ import { areasDe, puedeOperar, vePrecios, type Area } from '@/lib/roles';
 import Producir, { type DatosProduccion } from './Producir';
 import PestanasProduccion from '@/components/PestanasProduccion';
 import { fecha as fmtFecha } from '@/lib/formato';
+import PlanMpi from './PlanMpi';
+import type { DatosPlan } from '@/lib/plan-mpi';
 
 export const metadata = { title: 'Producir' };
 
@@ -18,11 +20,13 @@ export default async function PaginaProducir({ searchParams }: { searchParams: P
   const area: Area = pedida && areas.includes(pedida) ? pedida : areas[0];
 
   const supabase = await supabaseServidor();
-  const [{ data, error }, { data: zonas }, { data: recientes }] = await Promise.all([
+  const [{ data, error }, { data: zonas }, { data: recientes }, { data: plan }] = await Promise.all([
     supabase.rpc('datos_produccion', { p_area: area }),
     supabase.from('ubicaciones').select('codigo, nombre').eq('area', area).eq('activo', true).order('nombre'),
     supabase.from('lotes_produccion').select('id, codigo, fecha, neto_base, estado_costo, forzado, productos(genericos(nombre, unidad_base))')
       .eq('area', area).order('registrado_en', { ascending: false }).limit(5),
+    // qué MPI preparar según su mínimo y máximo, y cuántos cócteles salen con lo que hay
+    supabase.rpc('plan_mpi', { p_area: area }),
   ]);
   if (error) throw new Error(error.message);
   // dónde se guarda cada producto (la matriz de ubicaciones): de ahí se propone de dónde coger cada
@@ -50,6 +54,7 @@ export default async function PaginaProducir({ searchParams }: { searchParams: P
           ))}
         </nav>
       )}
+      {!!plan && <PlanMpi datos={plan as DatosPlan} area={area} />}
       </div>
       <Producir key={area} area={area} datos={data as DatosProduccion} zonas={zonas ?? []} zonaDe={zonaDe} generico={sp.generico} perfilId={perfil.id} vePesos={vePrecios(perfil)} />
       <div className="producir-extra">

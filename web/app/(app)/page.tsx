@@ -6,6 +6,7 @@ import Icono from '@/components/Icono';
 import { Insignia } from '@/components/Insignia';
 import TarjetaCierre, { periodosPorCerrar, type PeriodoAbierto } from '@/components/TarjetaCierre';
 import { fecha } from '@/lib/formato';
+import { planMpi, type DatosPlan } from '@/lib/plan-mpi';
 
 type ResumenArea = {
   area: Area; conteo_tocan: number; conteo_zonas: number; recepciones_hoy: number; lotes_hoy: number;
@@ -45,14 +46,38 @@ export default async function Inicio() {
   const areas = areasDe(perfil);
   const supabase = await supabaseServidor();
   const esAdmin = perfil.rol === 'admin';
-  const [{ data }, periodos] = await Promise.all([
+  // MPI del bar bajo su mínimo (según ventas, reposición y vida útil): avisa a administración y al jefe de barra
+  const veDisponibles = esAdmin || (perfil.rol === 'jefe_bar' && areas.includes('BAR'));
+  const [{ data }, periodos, disp] = await Promise.all([
     perfil.rol === 'servicio' ? Promise.resolve({ data: null }) : supabase.rpc('resumen_hoy'),
     esAdmin ? supabase.rpc('consulta_periodos', { p_area: null }) : Promise.resolve({ data: null }),
+    veDisponibles ? supabase.rpc('plan_mpi', { p_area: 'BAR' }) : Promise.resolve({ data: null }),
   ]);
   const resumen = data as Resumen | null;
   const varias = (resumen?.areas.length ?? 0) > 1;
   const orden = { urgente: 0, aviso: 1, info: 2 } as const;
-  const pendientes = (resumen?.areas ?? []).flatMap((r) => pendientesDe(r, varias, resumen!.hoy, esAdmin)).sort((a, b) => orden[a.tono] - orden[b.tono]);
+  const pendientes = (resumen?.areas ?? []).flatMap((r) => pendientesDe(r, varias, resumen!.hoy, esAdmin));
+  const filasMpi = disp.data ? planMpi(disp.data as DatosPlan).filas : [];
+  const bajos = filasMpi.filter((f) => f.preparar > 0 && !f.sinRegistro);
+  const sinRegistro = filasMpi.filter((f) => f.preparar > 0 && f.sinRegistro);
+  if (bajos.length) {
+    const tarde = bajos.filter((f) => f.vaTarde);
+    pendientes.push({
+      cifra: bajos.length,
+      texto: `MPI bajo su mínimo${tarde.length ? ` (${tarde.length} ya ${plural(tarde.length, 'va', 'van')} tarde)` : ''}: hay que producir`,
+      area: [varias ? 'Bar' : undefined, (tarde.length ? tarde : bajos).slice(0, 3).map((f) => f.nombre).join(' · ') + (bajos.length > 3 ? ' …' : '')].filter(Boolean).join(' · '),
+      href: '/producir?area=BAR#plan', icono: 'producir', tono: tarde.length ? 'urgente' : 'aviso',
+    });
+  }
+  // las que nunca se han registrado no son urgencia: no se sabe cuánto hay
+  if (sinRegistro.length) {
+    pendientes.push({
+      cifra: sinRegistro.length, texto: 'MPI de los cócteles sin registro en la app: cuéntelas o registre su lote',
+      area: [varias ? 'Bar' : undefined, sinRegistro.slice(0, 3).map((f) => f.nombre).join(' · ') + (sinRegistro.length > 3 ? ' …' : '')].filter(Boolean).join(' · '),
+      href: '/producir?area=BAR#plan', icono: 'contar', tono: 'info',
+    });
+  }
+  pendientes.sort((a, b) => orden[a.tono] - orden[b.tono]);
   const hecho = (resumen?.areas ?? []).reduce((t, r) => ({ rec: t.rec + r.recepciones_hoy, lotes: t.lotes + r.lotes_hoy }), { rec: 0, lotes: 0 });
   const porCerrar = periodosPorCerrar(((periodos.data as { abiertos?: PeriodoAbierto[] } | null)?.abiertos) ?? []);
   const grupos = GRUPOS_MENU.map((g) => ({ g, items: menu.filter((o) => grupoDe(o.ruta) === g) })).filter((x) => x.items.length);
