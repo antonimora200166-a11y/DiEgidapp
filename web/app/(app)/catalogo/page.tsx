@@ -7,17 +7,13 @@ import BarraFiltros from './BarraFiltros';
 import ListaCatalogo from './ListaCatalogo';
 import TablaCatalogo from './TablaCatalogo';
 import type { ProductoCatalogo } from './tipos';
+import { filtrosDe, lista, type Params } from './filtros';
 
 export const metadata = { title: 'Catálogo' };
 const TAMANOS = [80, 200, 500];
 const TIPOS: [string, string][] = [['MPe', 'MPe · se compra'], ['MPI', 'MPI · se produce'], ['SIN_COSTO', 'Sin costo'], ['BEBIDA', 'Bebidas'], ['PLATO', 'Platos']];
 const DE_VISTA = ['vista', 'por', 'orden', 'agrupar', 'pag'];   // cambian cómo se ve, no qué sale
 
-// Filtros en la dirección, separados por coma: ?tipo=MPe,MPI&unidad=g&cat=LACTEOS…
-// (los enlaces viejos ?estado=todos o ?falta=frio siguen sirviendo)
-type Params = Record<string, string | undefined>;
-const lista = (s: string | undefined, validos?: string[]) =>
-  (s ?? '').split(',').map((x) => x.trim()).filter((x) => x && (!validos || validos.includes(x)));
 
 export default async function Catalogo({ searchParams }: { searchParams: Promise<Params> }) {
   const perfil = await perfilActual();
@@ -27,21 +23,7 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
   const areas: Area[] = areasDe(perfil).length ? areasDe(perfil) : ['BAR', 'COCINA'];   // auditoría ve todo
   const valida = areas.filter((a) => editaArea(perfil, a));
 
-  const areasFiltro = lista(sp.area, areas);
-  const filtros = {
-    areas: areasFiltro.length ? areasFiltro : areas,
-    estados: lista(sp.estado, ['PROVISIONAL', 'VALIDADO']),
-    activos: ['inactivos', 'todos'].includes(sp.activos ?? '') ? sp.activos : 'activos',
-    tipos: lista(sp.tipo, ['MPe', 'MPI', 'SIN_COSTO', 'BEBIDA', 'PLATO']),
-    unidades: lista(sp.unidad, ['g', 'ml', 'und']),
-    categorias: lista(sp.cat),
-    conservacion: lista(sp.cons, ['Ambiente', 'Refrigerado', 'Congelado', 'SIN']),
-    abc: lista(sp.abc, ['A', 'B', 'C', 'SIN']),
-    faltas: lista(sp.falta, ['categoria', 'frio', 'factor', 'costo', 'tara', 'presentacion']),
-    kardex: ['con', 'sin'].includes(sp.kardex ?? '') ? sp.kardex : null,
-    variable: ['true', 'false'].includes(sp.variable ?? '') ? sp.variable : null,
-    q: (sp.q ?? '').trim(),
-  };
+  const filtros = filtrosDe(sp, areas);
   const por = TAMANOS.includes(Number(sp.por)) ? Number(sp.por) : TAMANOS[0];
   const pag = Math.max(1, Number(sp.pag) || 1);
   const vista = sp.vista === 'tarjetas' ? 'tarjetas' : 'lista';
@@ -58,6 +40,10 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
   const cuenta = new Map(((resumen ?? []) as { clave: string; n: number }[]).map((r) => [r.clave, Number(r.n)]));
   const total = filas.length ? Number(filas[0].total) : 0;
   const paginas = Math.max(1, Math.ceil(total / por));
+  // la descarga lleva los mismos filtros, búsqueda, orden y agrupación (la página y la vista no importan)
+  const paraExportar = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (v && !['pag', 'por', 'vista'].includes(k)) paraExportar.set(k, v);
+  const exportar = `/catalogo/exportar${paraExportar.size ? `?${paraExportar}` : ''}`;
   const enlace = (cambios: Params) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...sp, ...cambios })) if (v) p.set(k, v);
@@ -105,7 +91,15 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
       </nav>
 
       <div className="linea" style={{ flexWrap: 'wrap', margin: '0 0 .6rem' }}>
-        <span className="suave">{total ? `${desde}-${Math.min(pag * por, total)} de ${total} producto(s)` : '0 productos'}</span>
+        <span style={{ display: 'flex', gap: '.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="suave">{total ? `${desde}-${Math.min(pag * por, total)} de ${total} producto(s)` : '0 productos'}</span>
+          {total > 0 && (
+            <a href={exportar} className="boton mini secundario" download
+               title="Todo lo que trae la lista con estos filtros, no solo esta página">
+              Descargar en Excel ({total.toLocaleString('es-CO')})
+            </a>
+          )}
+        </span>
         <span style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
           <span className="suave texto-nota">Por página:</span>
           {TAMANOS.map((t) => (
