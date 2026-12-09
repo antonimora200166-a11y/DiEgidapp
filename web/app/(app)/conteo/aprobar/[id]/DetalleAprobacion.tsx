@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
-import { cantidad, fechaHora, pesos } from '@/lib/formato';
+import { cantidad, fechaHora, pesos, pesosU } from '@/lib/formato';
 import { ENVASES } from '@/lib/catalogo';
 import { confirmar, pedirTexto } from '@/components/Dialogo';
 import { avisar } from '@/components/Avisos';
@@ -17,12 +17,22 @@ const PLURAL: Record<string, string> = { botella: 'botellas', lata: 'latas', bol
   frasco: 'frascos', tarro: 'tarros', 'galón': 'galones', bandeja: 'bandejas', unidad: 'unidades' };
 
 // La cantidad en envases (12.750 ml → «17 botellas»), si el producto tiene contenido fijo por envase.
-function enEnvases(l: Linea, q: number): string | null {
+function envase(l: Linea): { etiqueta: string; contenido: number } | null {
   if (!l.contenido_base || l.contenido_base <= 1 || l.unidad === 'und') return null;
   const etiqueta = (ENVASES.find((e) => e.unidad === l.unidad_compra)?.etiqueta ?? 'Unidad').toLowerCase();
-  if (etiqueta === 'granel') return null;
-  const n = q / l.contenido_base;
-  return `${cantidad(n, 2)} ${Math.abs(n) === 1 ? etiqueta : PLURAL[etiqueta] ?? etiqueta}`;
+  return etiqueta === 'granel' ? null : { etiqueta, contenido: l.contenido_base };
+}
+function enEnvases(l: Linea, q: number): string | null {
+  const e = envase(l);
+  if (!e) return null;
+  const n = q / e.contenido;
+  return `${cantidad(n, 2)} ${Math.abs(n) === 1 ? e.etiqueta : PLURAL[e.etiqueta] ?? e.etiqueta}`;
+}
+// Precio de una unidad: por envase si lo tiene (botella de 750 ml → costo × 750), si no por unidad base.
+function precioUnitario(l: Linea): { valor: number; por: string } | null {
+  if (l.costo === null) return null;
+  const e = envase(l);
+  return e ? { valor: l.costo * e.contenido, por: e.etiqueta } : { valor: l.costo, por: l.unidad };
 }
 export type DetalleConteo = {
   id: string; codigo: string; tipo: 'NORMAL' | 'INICIAL'; estado: string; ubicacion: string; zona: string; area: string; fecha: string;
@@ -107,7 +117,7 @@ export default function DetalleAprobacion({ d }: { d: DetalleConteo }) {
       <div className="desborde">
         <table className="tabla">
           <thead><tr><th>Producto</th><th className="cifra">Contado</th>{!inicial && <th className="cifra">Kardex</th>}
-            <th className="cifra">{inicial ? 'Abre con' : 'Diferencia'}</th><th className="cifra">Valor</th></tr></thead>
+            <th className="cifra">{inicial ? 'Abre con' : 'Diferencia'}</th><th className="cifra">Precio unitario</th><th className="cifra">Valor</th></tr></thead>
           <tbody>
             {visibles.map((l) => (
               <tr key={l.producto_id}>
@@ -126,10 +136,13 @@ export default function DetalleAprobacion({ d }: { d: DetalleConteo }) {
                   <strong>{l.diferencia > 0 && !inicial ? '+' : ''}{cantidad(l.diferencia)}</strong>
                   <Envases t={enEnvases(l, l.diferencia) && `${l.diferencia > 0 && !inicial ? '+' : ''}${enEnvases(l, l.diferencia)}`} />
                 </td>
+                <td className="cifra">
+                  {precioUnitario(l) ? <>{pesosU(precioUnitario(l)!.valor)}<Envases t={`por ${precioUnitario(l)!.por}`} /></> : '—'}
+                </td>
                 <td className="cifra">{valor(l) === null ? '—' : pesos(valor(l))}</td>
               </tr>
             ))}
-            {!visibles.length && <tr><td colSpan={5} className="suave">Ningún producto tiene diferencia: el conteo coincide con el kardex.</td></tr>}
+            {!visibles.length && <tr><td colSpan={6} className="suave">Ningún producto tiene diferencia: el conteo coincide con el kardex.</td></tr>}
           </tbody>
         </table>
       </div>
