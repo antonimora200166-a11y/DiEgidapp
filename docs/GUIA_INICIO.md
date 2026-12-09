@@ -274,7 +274,7 @@ Mensajes de la tara:
 | «Ginebra …: pesa menos que la botella vacía (… g).» | El peso escrito es menor que la tara | Vuelva a pesar la botella |
 | «…: no tiene tara registrada; no se puede convertir el peso.» | Escribió peso pero el producto no tiene tara | Registre la tara (6.2) o cuente en ml |
 | «…: falta la densidad para pasar gramos a ml.» | Falta la densidad del licor | Avise al jefe del área |
-| «…: ya tiene kardex; su diferencia va en un conteo normal.» | Intentó un conteo inicial de un producto que ya tiene movimientos | Use **Conteo normal** |
+| «…: ya tiene kardex en esta zona; su diferencia va en un conteo normal.» | Intentó un conteo inicial de un producto que ya tiene movimientos en esa misma zona (que lo tenga en otra zona no importa: cada zona abre su propio inicial) | Use **Conteo normal** |
 | «La fecha es futura (…).» | La fecha del equipo está adelantada | En el iPad: **Ajustes → General → Fecha y hora** → **Ajustar automáticamente** |
 | «El conteo inicial lo registra Administración o el jefe del área.» | Su rol no puede hacer el conteo inicial | Pídale al jefe del área |
 | «Sin permiso para contar en ….» | La zona no es de su área | Cuente solo en su área |
