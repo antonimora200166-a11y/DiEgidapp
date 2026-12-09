@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { cantidad, fechaHora, pesos } from '@/lib/formato';
+import { ENVASES } from '@/lib/catalogo';
 import { confirmar, pedirTexto } from '@/components/Dialogo';
 import { avisar } from '@/components/Avisos';
 import { mensajesHumanos } from '@/lib/mensajes';
@@ -10,11 +11,27 @@ import { resolverConteo, type Decision } from '../acciones';
 
 type Linea = { n: number; producto_id: string; codigo: string; nombre: string; marca: string; presentacion: string; unidad: string;
                contada: number; saldo: number; diferencia: number; costo: number | null; recontado: boolean; primer: number | null;
-               no_hay: boolean; peso: number | null };
+               no_hay: boolean; peso: number | null; unidad_compra?: string | null; contenido_base?: number | null };
+
+const PLURAL: Record<string, string> = { botella: 'botellas', lata: 'latas', bolsa: 'bolsas', paquete: 'paquetes', caja: 'cajas',
+  frasco: 'frascos', tarro: 'tarros', 'galón': 'galones', bandeja: 'bandejas', unidad: 'unidades' };
+
+// La cantidad en envases (12.750 ml → «17 botellas»), si el producto tiene contenido fijo por envase.
+function enEnvases(l: Linea, q: number): string | null {
+  if (!l.contenido_base || l.contenido_base <= 1 || l.unidad === 'und') return null;
+  const etiqueta = (ENVASES.find((e) => e.unidad === l.unidad_compra)?.etiqueta ?? 'Unidad').toLowerCase();
+  if (etiqueta === 'granel') return null;
+  const n = q / l.contenido_base;
+  return `${cantidad(n, 2)} ${Math.abs(n) === 1 ? etiqueta : PLURAL[etiqueta] ?? etiqueta}`;
+}
 export type DetalleConteo = {
   id: string; codigo: string; tipo: 'NORMAL' | 'INICIAL'; estado: string; ubicacion: string; zona: string; area: string; fecha: string;
   responsable: string; enviado_en: string; observaciones: string | null; motivo: string | null; conteo_id: string | null; lineas: Linea[];
 };
+
+function Envases({ t }: { t: string | null }) {
+  return t ? <div className="suave texto-mini">{t}</div> : null;
+}
 
 // Diferencias del conteo con su valor, para decidir: aprobar (se aplica al kardex), devolver o rechazar.
 export default function DetalleAprobacion({ d }: { d: DetalleConteo }) {
@@ -103,9 +120,12 @@ export default function DetalleAprobacion({ d }: { d: DetalleConteo }) {
                     {l.recontado && ` · recontado (primer conteo ${l.primer === null ? '—' : `${cantidad(l.primer)} ${l.unidad}`})`}
                   </div>
                 </td>
-                <td className="cifra">{cantidad(l.contada)} {l.unidad}</td>
-                {!inicial && <td className="cifra">{cantidad(l.saldo)}</td>}
-                <td className="cifra"><strong>{l.diferencia > 0 && !inicial ? '+' : ''}{cantidad(l.diferencia)}</strong></td>
+                <td className="cifra">{cantidad(l.contada)} {l.unidad}<Envases t={enEnvases(l, l.contada)} /></td>
+                {!inicial && <td className="cifra">{cantidad(l.saldo)}<Envases t={enEnvases(l, l.saldo)} /></td>}
+                <td className="cifra">
+                  <strong>{l.diferencia > 0 && !inicial ? '+' : ''}{cantidad(l.diferencia)}</strong>
+                  <Envases t={enEnvases(l, l.diferencia) && `${l.diferencia > 0 && !inicial ? '+' : ''}${enEnvases(l, l.diferencia)}`} />
+                </td>
                 <td className="cifra">{valor(l) === null ? '—' : pesos(valor(l))}</td>
               </tr>
             ))}
