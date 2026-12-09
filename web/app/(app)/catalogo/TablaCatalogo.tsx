@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import type { Resultado } from '@/lib/catalogo';
 import { editarEnBloque, editarProducto, validarProducto } from './acciones';
 import BarraBloque, { type Categoria } from './BarraBloque';
-import { faltasDe, type ProductoCatalogo } from './tipos';
+import Estado from './Estado';
+import { claveFila, enlaceSinPresentacion, faltasDe, tieneId, type ProductoCatalogo, type ProductoConId } from './tipos';
 import { confirmar } from '@/components/Dialogo';
 
 // Vista de lista al estilo de Odoo: columnas que se prenden y apagan (quedan recordadas en este
@@ -22,7 +23,7 @@ const COLUMNAS: Col[] = [
   { k: 'codigo', t: 'Código', def: true, ver: (p) => <span className="cod">{p.codigo}</span> },
   { k: 'generico', t: 'Genérico', def: true, edit: 'texto', campo: ['generico', 'nombre'], ver: (p) => <strong>{p.generico}</strong>, valor: (p) => p.generico },
   { k: 'marca', t: 'Marca', def: true, edit: 'texto', campo: ['producto', 'marca'], ver: (p) => p.marca || <span className="suave">—</span>, valor: (p) => p.marca },
-  { k: 'presentacion', t: 'Presentación', def: true, edit: 'texto', campo: ['producto', 'presentacion'], ver: (p) => p.presentacion, valor: (p) => p.presentacion },
+  { k: 'presentacion', t: 'Presentación', def: true, edit: 'texto', campo: ['producto', 'presentacion'], ver: (p) => p.id ? p.presentacion : <span className="suave">—</span>, valor: (p) => p.presentacion },
   { k: 'area', t: 'Área', def: false, ver: (p) => (p.area === 'BAR' ? 'Bar' : 'Cocina') },
   { k: 'tipo', t: 'Tipo', def: true, edit: 'tipo', campo: ['generico', 'tipo'], ver: (p) => p.tipo, valor: (p) => p.tipo },
   { k: 'categoria', t: 'Categoría', def: true, edit: 'cat', campo: ['generico', 'categoria'], bloque: true,
@@ -30,11 +31,11 @@ const COLUMNAS: Col[] = [
   { k: 'unidad_base', t: 'Unidad base', def: true, edit: 'ub', campo: ['generico', 'unidad_base'], bloque: true, ver: (p) => p.unidad_base, valor: (p) => p.unidad_base },
   { k: 'unidad_compra', t: 'Unidad compra', def: true, edit: 'mayus', campo: ['producto', 'unidad_compra'], bloque: true, ver: (p) => p.unidad_compra || '—', valor: (p) => p.unidad_compra },
   { k: 'contenido', t: 'Contenido', def: true, edit: 'num', campo: ['producto', 'contenido_base'], bloque: true, der: true,
-    ver: (p) => (p.contenido_variable ? <span className="suave">variable</span> : p.contenido_base ? `${cant(p.contenido_base)} ${p.unidad_base}` : <span className="c-aviso">—</span>),
+    ver: (p) => (!p.id ? <span className="suave">—</span> : p.contenido_variable ? <span className="suave">variable</span> : p.contenido_base ? `${cant(p.contenido_base)} ${p.unidad_base}` : <span className="c-aviso">—</span>),
     valor: (p) => (p.contenido_base === null ? '' : String(p.contenido_base)) },
   { k: 'conservacion', t: 'Conservación', def: true, edit: 'cons', campo: ['generico', 'conservacion'], bloque: true,
     ver: (p) => p.conservacion ?? <span className="suave">—</span>, valor: (p) => p.conservacion ?? '' },
-  { k: 'estado', t: 'Estado', def: true, ver: (p) => <span className={`etiqueta ${p.activo ? p.estado.toLowerCase() : 'inactivo'}`}>{p.activo ? p.estado : 'INACTIVO'}</span> },
+  { k: 'estado', t: 'Estado', def: true, ver: (p) => <Estado p={p} /> },
   { k: 'abc', t: 'Clase', def: false, ver: (p) => p.clase_abc ?? '—' },
   { k: 'costo_referencia', t: 'Costo de partida', def: true, der: true, ver: (p) => (p.costo_referencia === null ? '—' : `${pesos(p.costo_referencia)}/${p.unidad_base}`) },
   { k: 'costo_promedio', t: 'Costo promedio', def: false, der: true, ver: (p) => (p.costo_promedio === null ? '—' : `${pesos(p.costo_promedio)}/${p.unidad_base}`) },
@@ -73,19 +74,19 @@ export default function TablaCatalogo({ filas, categorias, esAdmin }: { filas: P
   const disponibles = COLUMNAS.filter((c) => esAdmin || !c.k.startsWith('costo_'))
     .map((c) => (c.k === 'faltas' && !esAdmin ? { ...c, ver: (p: ProductoCatalogo) => { const f = faltasDe(p, false); return f.length ? <span style={{ color: 'var(--aviso)', fontSize: '.85rem' }}>{f.join(', ')}</span> : <span style={{ color: 'var(--ok)' }}>✓</span>; } } : c));
   const cols = disponibles.filter((c) => visibles.includes(c.k));
-  const editables = filas.filter((f) => f.edita);
+  const editables = filas.filter(tieneId).filter((f) => f.edita);
   const todas = editables.length > 0 && editables.every((f) => sel.has(f.id));
   const cambia = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   function abrir(p: ProductoCatalogo, c: Col) {
-    if (!p.edita || !c.edit || enviando) return;
+    if (!tieneId(p) || !p.edita || !c.edit || enviando) return;
     if (c.edit === 'tipo' && !['MPe', 'MPI'].includes(p.tipo)) return;
     setEditando({ id: p.id, k: c.k });
     setBorrador(c.valor?.(p) ?? '');
     setMensaje(null);
   }
 
-  async function guardar(p: ProductoCatalogo, c: Col, valor: string) {
+  async function guardar(p: ProductoConId, c: Col, valor: string) {
     setEditando(null);
     if (valor === (c.valor?.(p) ?? '')) return;
     const v: string | number | null = c.edit === 'num' ? (valor.trim() === '' ? null : Number(valor.replace(',', '.')))
@@ -109,6 +110,7 @@ export default function TablaCatalogo({ filas, categorias, esAdmin }: { filas: P
   }
 
   function editor(p: ProductoCatalogo, c: Col) {
+    if (!tieneId(p)) return null;
     const comun = { autoFocus: true, style: { minHeight: 34, padding: '.2rem .4rem', minWidth: 90 } as React.CSSProperties,
                     onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Escape') setEditando(null); } };
     const opciones = c.edit === 'ub' ? [['g', 'g'], ['ml', 'ml'], ['und', 'und']]
@@ -169,29 +171,30 @@ export default function TablaCatalogo({ filas, categorias, esAdmin }: { filas: P
           </thead>
           <tbody>
             {filas.map((p, i) => (
-              <Fragment key={p.id}>
+              <Fragment key={claveFila(p)}>
                 {p.grupo !== null && (i === 0 || filas[i - 1].grupo !== p.grupo) && (
                   <tr className="fila-grupo">
                     <td colSpan={cols.length + 2}><strong>{p.grupo}</strong> <span className="suave">· {p.total_grupo}</span></td>
                   </tr>
                 )}
-                <tr className={sel.has(p.id) ? 'elegida' : undefined}>
-                  <td className="celda-sel">{p.edita && <input type="checkbox" aria-label={`Seleccionar ${p.generico}`} checked={sel.has(p.id)} onChange={() => cambia(p.id)} />}</td>
+                <tr className={p.id && sel.has(p.id) ? 'elegida' : undefined}>
+                  <td className="celda-sel">{tieneId(p) && p.edita && <input type="checkbox" aria-label={`Seleccionar ${p.generico}`} checked={sel.has(p.id)} onChange={() => cambia(p.id)} />}</td>
                   {cols.map((c) => {
                     const puede = p.edita && !!c.edit && !(c.edit === 'tipo' && !['MPe', 'MPI'].includes(p.tipo));
                     return (
                       <td key={c.k} data-t={c.t} className={puede ? 'celda-editable' : undefined} style={c.der ? { textAlign: 'right', whiteSpace: 'nowrap' } : undefined}
                           onClick={() => editando?.id === p.id && editando.k === c.k ? null : abrir(p, c)}
-                          title={puede ? (c.bloque && sel.has(p.id) && sel.size > 1 ? `Cambiar en los ${sel.size} seleccionados` : 'Tocar para corregir') : undefined}>
+                          title={puede ? (c.bloque && sel.has(claveFila(p)) && sel.size > 1 ? `Cambiar en los ${sel.size} seleccionados` : 'Tocar para corregir') : undefined}>
                         {editando?.id === p.id && editando.k === c.k ? editor(p, c) : c.ver(p)}
                       </td>
                     );
                   })}
                   <td className="nowrap">
+                    {!p.id && <Link href={enlaceSinPresentacion(p).href} className="suave texto-nota">{enlaceSinPresentacion(p).texto}</Link>}
                     {p.edita && <Link href={`/catalogo/producto/${p.id}`} className="suave texto-nota">Abrir</Link>}
                     {p.edita && p.estado === 'PROVISIONAL' && p.activo && (
                       <form action={validarProducto} style={{ display: 'inline', marginLeft: '.5rem' }}>
-                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="id" value={p.id ?? ''} />
                         <button type="submit" className="secundario mini">Validar</button>
                       </form>
                     )}
@@ -202,7 +205,7 @@ export default function TablaCatalogo({ filas, categorias, esAdmin }: { filas: P
           </tbody>
         </table>
       </div>
-      <BarraBloque elegidos={filas.filter((f) => sel.has(f.id))} categorias={categorias} setSel={setSel} esAdmin={esAdmin} />
+      <BarraBloque elegidos={filas.filter(tieneId).filter((f) => sel.has(f.id))} categorias={categorias} setSel={setSel} esAdmin={esAdmin} />
     </>
   );
 }

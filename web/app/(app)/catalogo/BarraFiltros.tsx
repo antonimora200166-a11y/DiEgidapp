@@ -16,7 +16,8 @@ export const GRUPOS_BASE: Grupo[] = [
   { clave: 'cons', titulo: 'Conservación', opciones: [{ v: 'Ambiente', t: 'Ambiente' }, { v: 'Refrigerado', t: 'Refrigerado' }, { v: 'Congelado', t: 'Congelado' }, { v: 'SIN', t: 'Sin definir' }] },
   { clave: 'abc', titulo: 'Clase ABC', opciones: [{ v: 'A', t: 'A' }, { v: 'B', t: 'B' }, { v: 'C', t: 'C' }, { v: 'SIN', t: 'Sin clase' }] },
   { clave: 'falta', titulo: 'Le falta', opciones: [{ v: 'categoria', t: 'Categoría' }, { v: 'frio', t: 'Conservación' }, { v: 'factor', t: 'Factor de compra' },
-                                                   { v: 'costo', t: 'Costo de partida' }, { v: 'tara', t: 'Peso de tara' }] },
+                                                   { v: 'costo', t: 'Costo de partida' }, { v: 'tara', t: 'Peso de tara' },
+                                                   { v: 'presentacion', t: 'Presentación (MPe, MPI o sin costo)' }] },
   { clave: 'kardex', titulo: 'Kardex', unico: true, opciones: [{ v: 'con', t: 'Con movimientos' }, { v: 'sin', t: 'Sin movimientos' }] },
   { clave: 'variable', titulo: 'Contenido', unico: true, opciones: [{ v: 'true', t: 'Variable (se pesa al recibir)' }, { v: 'false', t: 'Fijo por presentación' }] },
 ];
