@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState, useTransition } from 'react';
 import { Insignia } from '@/components/Insignia';
+import { ConsumoReal, InsigniasConteo, OrigenHay } from '../DesdeConteo';
 import { planMpi, type Ajustes, type DatosPlan, type PlanFila, type Coctel, type DemandaCoctel } from '@/lib/plan-mpi';
 import { fijarEstimacion, fijarReposicion } from './acciones';
 
@@ -126,6 +127,8 @@ function FilaMpi({ f, mpi, campos, cambiar, listo, puedeEditar, def }: {
         <strong>{f.nombre}</strong>
         {f.vaTarde ? <Insignia tono="error">Va tarde</Insignia> : f.bajoMinimo && !f.sinRegistro ? <Insignia tono="aviso">Bajo el mínimo</Insignia> : null}
         {f.fuente === 'estimado' && <Insignia tono="aviso">Estimado</Insignia>}
+        {f.fuente === 'conteos' && <span className="etiqueta">consumo de los conteos</span>}
+        <InsigniasConteo f={f} />
         {f.propios && <span className="etiqueta">con valores propios</span>}
         <span className="suave texto-mini">
           {f.consumoDia > 0 ? `se gastan ${n(f.consumoDia)} ${u} al día` : 'sin ventas'}
@@ -139,7 +142,9 @@ function FilaMpi({ f, mpi, campos, cambiar, listo, puedeEditar, def }: {
           ? <>Solo la usan cócteles sin ventas: se mantiene lo de {def.minimo_cocteles} cócteles (<b>{n(f.minimo)} {u}</b>). Para afinarlo, estime esos cócteles abajo.</>
           : <>Cuando queden menos de <b>{n(f.minimo)} {u}</b>, prepare hasta tener <b>{n(f.maximo)} {u}</b>.</>}
         {' '}{f.sinRegistro ? <>Hoy: <b>sin registro en la app</b>.</> : <>Hoy hay <b>{n(f.hay)} {u}</b>{f.coberturaDias !== null && <>, alcanza para {dias(f.coberturaDias)}</>}.</>}
+        {!f.sinRegistro && <><br /><OrigenHay f={f} /></>}
       </p>
+      <ConsumoReal f={f} />
       <p className="mb-0 texto-nota"><b>Qué hacer:</b> {queHacer}</p>
 
       {f.vidaNoAlcanza && (
