@@ -5,10 +5,15 @@
 //   máximo  = d × cobertura, sin pasar de d × (vida útil − margen)
 // Cócteles nuevos: estimación (como otro cóctel o por semana) mezclada con lo real:
 //   d = w × real + (1 − w) × estimado,  w = días con ventas desde que entró a la carta ÷ (semanas × 7)
+// Conteos (20261211090000_plan_por_conteos): si la MPI tiene dos conteos en la ventana, su consumo
+// diario es el real (conteo anterior + producción − conteo actual) ÷ días; Odoo queda como teórico y
+// la diferencia es la merma. Lo que hay = kardex (último conteo + producido) − vendido según Odoo desde
+// el conteo − los días que Odoo aún no tiene × consumo diario de los cócteles.
 
 export type Parametros = {
   reposicion_dias: number; colchon_dias: number; cobertura_dias: number; cobertura_lanzamiento_dias: number;
   margen_vida_dias: number; estimacion_semanas: number; minimo_cocteles: number; lote_minimo_fraccion: number;
+  conteo_mpi_dias?: number;
 };
 export type LineaCoctel = { generico_id: string; nombre: string; unidad_base: string; usa: number; hay: number; kardex: boolean };
 export type Estimacion = {
@@ -25,9 +30,17 @@ export type Mpi = {
   ficha_id: string | null; ficha_codigo: string | null; neto_esperado: number | null; vida_util_dias: number | null;
   reposicion_dias: number | null; colchon_dias: number | null; cobertura_dias: number | null; lote_minimo: number | null;
   lineas: { generico_id: string; base: number }[];
+  // desde los conteos (opcionales: datos anteriores a 20261211090000 no los traen)
+  hay_kardex?: number; conteo_fecha?: string | null; desde_fecha?: string | null;
+  vendido_desde?: number; dias_sin_ventas?: number; real?: Real | null;
+};
+/** Consumo real entre el primer y el último conteo de la ventana; merma en el tramo con ventas cargadas. */
+export type Real = {
+  desde: string; hasta: string; dias: number; consumo: number;
+  merma_desde: string | null; merma_hasta: string | null; faltante: number | null; vendido: number | null;
 };
 export type DatosPlan = {
-  parametros: Parametros;
+  parametros: Parametros; hoy?: string;
   ventas: { hasta: string | null; desde: string | null; ventana_dias: number };
   cocteles: Coctel[]; mpis: Mpi[];
 };
@@ -58,8 +71,16 @@ export type PlanFila = {
   generico_id: string; nombre: string; unidad_base: string; ficha_codigo: string | null; ficha_id: string | null;
   hay: number; kardex: boolean;
   sinRegistro: boolean;          // nunca ha pasado por el kardex: no se sabe cuánto hay (no es urgencia)
-  consumoDia: number;            // g/ml por día (0 si no hay datos)
-  fuente: 'ventas' | 'estimado' | 'par';   // estimado: parte del consumo viene de cócteles nuevos
+  consumoDia: number;            // g/ml por día (0 si no hay datos): el real de los conteos si lo hay
+  consumoTeoricoDia: number;     // lo que explican las ventas de Odoo × fichas
+  fuente: 'conteos' | 'ventas' | 'estimado' | 'par';   // estimado: parte del consumo viene de cócteles nuevos
+  hayKardex: number;             // último conteo + lo producido y recibido después
+  descontadoVentas: number;      // vendido según Odoo desde el conteo
+  descontadoEstimado: number;    // días que Odoo aún no tiene × consumo diario de los cócteles
+  conteoFecha: string | null; diasDesdeConteo: number | null;
+  conteoVencido: boolean;        // pasó la semana sin contarla: lo que hay es cada vez más estimado
+  real: Real | null;
+  merma: { faltante: number; vendido: number; diferencia: number; pct: number | null } | null;
   dias: DiasMpi; propios: boolean; vidaUtil: number | null;
   minimo: number; maximo: number;
   coberturaDias: number | null;  // para cuántos días alcanza lo que hay
@@ -101,23 +122,35 @@ export function planMpi(d: DatosPlan, ajustes: Ajustes = {}): { filas: PlanFila[
     }
   }
 
-  // subprocesos: lo que se gasta de una MPI también gasta las MPI de su ficha (lineal, punto fijo)
-  let consumo = new Map(directo);
-  for (let vuelta = 0; vuelta < 25; vuelta++) {
-    const nuevo = new Map(directo);
-    for (const [id, dia] of consumo) {
-      const m = mpi.get(id);
-      if (!m?.neto_esperado || dia <= 0) continue;
-      for (const l of m.lineas) {
-        if (l.generico_id === id) continue;
-        nuevo.set(l.generico_id, (nuevo.get(l.generico_id) ?? 0) + (dia / Number(m.neto_esperado)) * Number(l.base));
-        if (estimada.has(id)) estimada.add(l.generico_id);
+  // real de los conteos (si hubo gasto medido); sin gasto medido se usa Odoo
+  const realDia = new Map<string, number>();
+  for (const m of d.mpis) if (m.real && Number(m.real.dias) > 0 && Number(m.real.consumo) > 0) realDia.set(m.generico_id, Number(m.real.consumo) / Number(m.real.dias));
+
+  // subprocesos: lo que se gasta de una MPI también gasta las MPI de su ficha (lineal, punto fijo).
+  // Con conteos, la MPI usa su real (ya incluye lo que se le sacó para otras preparaciones).
+  const propagar = (fijo: Map<string, number>, marcar: boolean) => {
+    let consumo = new Map([...directo, ...fijo]);
+    for (let vuelta = 0; vuelta < 25; vuelta++) {
+      const nuevo = new Map(directo);
+      for (const [id, dia] of consumo) {
+        const m = mpi.get(id);
+        if (!m?.neto_esperado || dia <= 0) continue;
+        for (const l of m.lineas) {
+          if (l.generico_id === id) continue;
+          nuevo.set(l.generico_id, (nuevo.get(l.generico_id) ?? 0) + (dia / Number(m.neto_esperado)) * Number(l.base));
+          if (marcar && estimada.has(id)) estimada.add(l.generico_id);
+        }
       }
+      for (const [k, v] of fijo) nuevo.set(k, v);
+      const igual = [...nuevo].every(([k, v]) => Math.abs((consumo.get(k) ?? 0) - v) < 1e-9) && nuevo.size === consumo.size;
+      consumo = nuevo;
+      if (igual) break;
     }
-    const igual = [...nuevo].every(([k, v]) => Math.abs((consumo.get(k) ?? 0) - v) < 1e-9) && nuevo.size === consumo.size;
-    consumo = nuevo;
-    if (igual) break;
-  }
+    return consumo;
+  };
+  const teorico = propagar(new Map(), true);
+  const consumo = propagar(realDia, false);
+  const hoy = d.hoy ? Date.parse(d.hoy) : null;
 
   // mínimo y máximo
   const base = new Map<string, Omit<PlanFila, 'preparar' | 'tandas' | 'subprocesoDe'>>();
@@ -141,10 +174,22 @@ export function planMpi(d: DatosPlan, ajustes: Ajustes = {}): { filas: PlanFila[
     const loteGuardado = 'lote' in a ? a.lote : m.lote_minimo;
     const loteMinimo = loteGuardado !== null && loteGuardado !== undefined ? Number(loteGuardado)
       : m.neto_esperado ? Number(m.neto_esperado) * p.lote_minimo_fraccion : 0;
-    const esEstimada = dia > 0 && estimada.has(m.generico_id);
+    const conReal = realDia.has(m.generico_id);
+    const esEstimada = dia > 0 && !conReal && estimada.has(m.generico_id);
     const cobertura = esEstimada ? Math.min(dias.cobertura, p.cobertura_lanzamiento_dias) : dias.cobertura;
     const vida = m.vida_util_dias !== null ? Number(m.vida_util_dias) : null;
-    const hay = Math.max(0, Number(m.hay));
+    // lo que hay: el kardex menos lo vendido desde el conteo (Odoo) y lo estimado de los días sin cargar
+    const hayKardex = Number(m.hay_kardex ?? m.hay);
+    const descontadoVentas = Math.max(0, Number(m.vendido_desde ?? 0));
+    const descontadoEstimado = Math.max(0, Number(m.dias_sin_ventas ?? 0)) * (directo.get(m.generico_id) ?? 0);
+    const hay = Math.max(0, hayKardex - descontadoVentas - descontadoEstimado);
+    const conteoFecha = m.conteo_fecha ?? null;
+    const diasDesdeConteo = conteoFecha && hoy !== null ? Math.round((hoy - Date.parse(conteoFecha)) / 86400000) : null;
+    const r = m.real ?? null;
+    const merma = r && r.faltante !== null && r.vendido !== null
+      ? { faltante: Number(r.faltante), vendido: Number(r.vendido), diferencia: Number(r.faltante) - Number(r.vendido),
+          pct: Number(r.vendido) > 0 ? (Number(r.faltante) - Number(r.vendido)) / Number(r.vendido) : null }
+      : null;
 
     let minimo = 0, maximo = 0, recortadoPorVida = false, vidaNoAlcanza = false;
     if (dia > 0) {
@@ -160,7 +205,12 @@ export function planMpi(d: DatosPlan, ajustes: Ajustes = {}): { filas: PlanFila[
     }
     base.set(m.generico_id, {
       generico_id: m.generico_id, nombre: m.nombre, unidad_base: m.unidad_base, ficha_codigo: m.ficha_codigo, ficha_id: m.ficha_id,
-      hay, kardex: m.kardex, sinRegistro: !m.kardex, consumoDia: dia, fuente: dia > 0 ? (esEstimada ? 'estimado' : 'ventas') : 'par',
+      hay, kardex: m.kardex, sinRegistro: !m.kardex, consumoDia: dia, consumoTeoricoDia: teorico.get(m.generico_id) ?? 0,
+      fuente: dia > 0 ? (conReal ? 'conteos' : esEstimada ? 'estimado' : 'ventas') : 'par',
+      hayKardex, descontadoVentas, descontadoEstimado, conteoFecha, diasDesdeConteo,
+      // con kardex y sin conteo en la última semana (o nunca contada): lo que hay es cada vez más estimado
+      conteoVencido: m.kardex && m.conteo_fecha !== undefined && (diasDesdeConteo === null || diasDesdeConteo > (p.conteo_mpi_dias ?? 7)),
+      real: r, merma,
       dias: { ...dias, cobertura }, propios, vidaUtil: vida, minimo, maximo,
       coberturaDias: dia > 0 ? hay / dia : null,
       bajoMinimo: maximo > 0 && hay < minimo,
@@ -210,10 +260,14 @@ export function planMpi(d: DatosPlan, ajustes: Ajustes = {}): { filas: PlanFila[
   return { filas, demandas };
 }
 
-/** Cócteles que salen con lo que hay de cada MPI (indicador para el turno). Null: ninguna MPI con dato. */
-export function disponibles(c: Coctel): { cantidad: number | null; limita: string | null; sinDato: string[] } {
+/**
+ * Cócteles que salen con lo que hay de cada MPI (indicador para el turno). Null: ninguna MPI con dato.
+ * `hay`: lo que hay de cada MPI según el plan (desde el conteo); sin él, el saldo del kardex de la línea.
+ */
+export function disponibles(c: Coctel, hay?: Map<string, number>): { cantidad: number | null; limita: string | null; sinDato: string[] } {
   const conDato = c.lineas.filter((l) => l.kardex);
   if (!conDato.length) return { cantidad: null, limita: null, sinDato: c.lineas.map((l) => l.nombre) };
-  const peor = conDato.reduce((a, l) => (Math.floor(l.hay / l.usa) < Math.floor(a.hay / a.usa) ? l : a));
-  return { cantidad: Math.floor(Number(peor.hay) / Number(peor.usa)), limita: peor.nombre, sinDato: c.lineas.filter((l) => !l.kardex).map((l) => l.nombre) };
+  const h = (l: LineaCoctel) => Number(hay?.get(l.generico_id) ?? l.hay);
+  const peor = conDato.reduce((a, l) => (Math.floor(h(l) / l.usa) < Math.floor(h(a) / a.usa) ? l : a));
+  return { cantidad: Math.floor(h(peor) / Number(peor.usa)), limita: peor.nombre, sinDato: c.lineas.filter((l) => !l.kardex).map((l) => l.nombre) };
 }

@@ -77,6 +77,15 @@ export default async function Inicio() {
       href: '/producir?area=BAR#plan', icono: 'contar', tono: 'info',
     });
   }
+  // el plan parte del último conteo: sin conteo semanal, lo que hay es cada vez más estimado
+  const sinContar = filasMpi.filter((f) => f.conteoVencido && f.para.length);
+  if (sinContar.length) {
+    pendientes.push({
+      cifra: sinContar.length, texto: 'MPI de los cócteles sin contar esta semana: el plan de producción depende de ese conteo',
+      area: [varias ? 'Bar' : undefined, sinContar.slice(0, 3).map((f) => f.nombre).join(' · ') + (sinContar.length > 3 ? ' …' : '')].filter(Boolean).join(' · '),
+      href: '/conteo', icono: 'contar', tono: 'aviso',
+    });
+  }
   pendientes.sort((a, b) => orden[a.tono] - orden[b.tono]);
   const hecho = (resumen?.areas ?? []).reduce((t, r) => ({ rec: t.rec + r.recepciones_hoy, lotes: t.lotes + r.lotes_hoy }), { rec: 0, lotes: 0 });
   const porCerrar = periodosPorCerrar(((periodos.data as { abiertos?: PeriodoAbierto[] } | null)?.abiertos) ?? []);

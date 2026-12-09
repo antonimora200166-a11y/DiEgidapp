@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Insignia } from '@/components/Insignia';
 import { disponibles, planMpi, type DatosPlan, type PlanFila } from '@/lib/plan-mpi';
+import { InsigniasConteo, OrigenHay } from './DesdeConteo';
 
 const n = (x: number, dec = 0) => x.toLocaleString('es-CO', { maximumFractionDigits: dec });
 const lista = (xs: string[], max = 4) => xs.slice(0, max).join(', ') + (xs.length > max ? ` y ${xs.length - max} más` : '');
@@ -13,7 +14,9 @@ export default function PlanMpi({ datos, area }: { datos: DatosPlan; area: strin
   const aPreparar = filas.filter((f) => f.preparar > 0 && !f.sinRegistro);
   const sinRegistro = filas.filter((f) => f.preparar > 0 && f.sinRegistro);
   const tarde = aPreparar.filter((f) => f.vaTarde).length;
-  const cocteles = datos.cocteles.filter((c) => c.lineas.length).map((c) => ({ c, d: disponibles(c) }))
+  const sinContar = filas.filter((f) => f.conteoVencido).length;
+  const hay = new Map(filas.map((f) => [f.generico_id, f.hay]));
+  const cocteles = datos.cocteles.filter((c) => c.lineas.length).map((c) => ({ c, d: disponibles(c, hay) }))
     .sort((a, b) => (a.d.cantidad ?? -1) - (b.d.cantidad ?? -1) || a.c.nombre.localeCompare(b.c.nombre, 'es'));
 
   return (
@@ -28,6 +31,10 @@ export default function PlanMpi({ datos, area }: { datos: DatosPlan; area: strin
           <ul className="lista">{aPreparar.map((f) => <Fila key={f.generico_id} f={f} area={area} />)}</ul>
         </>
       ) : <p className="exito mt-0">Las MPI registradas están sobre su mínimo. ✔</p>}
+      <p className="suave texto-mini">
+        Lo que hay sale del último conteo, más lo producido después, menos lo vendido según Odoo desde ese día.
+        {sinContar > 0 && <> {sinContar} {sinContar === 1 ? 'MPI no se ha contado' : 'MPI no se han contado'} esta semana: cuéntelas para que el cálculo no dependa de estimaciones.</>}
+      </p>
 
       {sinRegistro.length > 0 && (
         <>
@@ -69,7 +76,8 @@ function Fila({ f, area }: { f: PlanFila; area: string }) {
         <strong>{f.nombre}</strong>
         {f.vaTarde && <> <Insignia tono="error">Va tarde</Insignia></>}
         {f.fuente === 'estimado' && <> <Insignia tono="aviso">Estimado</Insignia></>}
-        {f.fuente === 'par' && <> <Insignia tono="aviso">Sin ventas</Insignia></>}<br />
+        {f.fuente === 'par' && <> <Insignia tono="aviso">Sin ventas</Insignia></>}
+        <InsigniasConteo f={f} /><br />
         <span className="texto-nota">Prepare <b>{n(f.preparar)} {f.unidad_base}</b>
           {f.tandas !== null && <> · {n(f.tandas, 2)} {f.tandas === 1 ? 'tanda' : 'tandas'} de la ficha {f.ficha_codigo}</>}
           {esLote && <> · lote mínimo</>}</span><br />
@@ -79,6 +87,7 @@ function Fila({ f, area }: { f: PlanFila; area: string }) {
           {f.para.length > 0 && <> · para {lista(f.para)}</>}
           {f.subprocesoDe.length > 0 && <> · lo lleva {lista(f.subprocesoDe)}</>}
         </span>
+        {!f.sinRegistro && <><br /><OrigenHay f={f} /></>}
         {f.vidaNoAlcanza && <><br /><span className="texto-mini" style={{ color: 'var(--error)' }}>Dura {f.vidaUtil} d: no alcanza para el mínimo, produzca más seguido.</span></>}
         {f.loteSobraVida && <><br /><span className="texto-mini" style={{ color: 'var(--aviso)' }}>
           El lote mínimo dura más que su vida útil ({f.vidaUtil} d): se perdería parte. Ajústelo en Mínimos.</span></>}

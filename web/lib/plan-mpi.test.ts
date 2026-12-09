@@ -137,3 +137,62 @@ test('cócteles disponibles con lo que hay', () => {
   const c = coctel('k', 'Mocktail', 1, [linea('m', 'Sirope mango', 60, 60), linea('l', 'Limón', 30, 900), linea('e', 'Espuma', 5, 0, false)]);
   assert.deepEqual(disponibles(c), { cantidad: 1, limita: 'Sirope mango', sinDato: ['Espuma'] });
 });
+
+// ---------------------------------------------------------------- desde los conteos (20261211090000)
+const real = (consumo: number, dias: number, faltante: number | null = null, vendido: number | null = null) =>
+  ({ desde: '2026-11-25', hasta: '2026-12-02', dias, consumo, merma_desde: faltante !== null ? '2026-11-25' : null, merma_hasta: faltante !== null ? '2026-12-02' : null, faltante, vendido });
+
+test('con dos conteos, el consumo es el real y Odoo queda como teórico', () => {
+  // Odoo: 10 × 10 g = 100 g/día; los conteos dicen 840 g en 7 días = 120 g/día
+  const d = datos([coctel('k', 'Mojito', 10, [linea('s', 'Sirope', 10, 1000)])], [mpi('s', 'Sirope', 1000, { real: real(840, 7, 840, 700) })]);
+  const f = fila(d, 'Sirope');
+  assert.equal(f.fuente, 'conteos');
+  assert.equal(f.consumoDia, 120);
+  assert.equal(f.consumoTeoricoDia, 100);
+  assert.equal(f.minimo, 360);
+  assert.deepEqual(f.merma, { faltante: 840, vendido: 700, diferencia: 140, pct: 0.2 });
+});
+
+test('sin gasto medido entre conteos se usa Odoo', () => {
+  const d = datos([coctel('k', 'Mojito', 10, [linea('s', 'Sirope', 10, 1000)])], [mpi('s', 'Sirope', 1000, { real: real(0, 7) })]);
+  assert.equal(fila(d, 'Sirope').fuente, 'ventas');
+  assert.equal(fila(d, 'Sirope').consumoDia, 100);
+});
+
+test('lo que hay: conteo + producido − vendido desde el conteo − días sin cargar', () => {
+  // kardex 1.000; Odoo dice 480 vendidos después del conteo; 3 días sin cargar × 100 g/día
+  const d = { ...datos([coctel('k', 'Mojito', 10, [linea('s', 'Sirope', 10, 1000)])],
+                       [mpi('s', 'Sirope', 1000, { hay_kardex: 1000, vendido_desde: 480, dias_sin_ventas: 3, conteo_fecha: '2026-12-02' })]), hoy: '2026-12-09' };
+  const f = fila(d, 'Sirope');
+  assert.equal(f.hayKardex, 1000);
+  assert.equal(f.descontadoVentas, 480);
+  assert.equal(f.descontadoEstimado, 300);
+  assert.equal(f.hay, 220);   // bajo el mínimo (300)
+  assert.equal(f.diasDesdeConteo, 7);
+  assert.equal(f.conteoVencido, false);
+  assert.equal(f.preparar, 480);       // máximo 700 − 220
+  // los cócteles disponibles se cuentan con lo que hay según el plan, no con el kardex
+  const hay = new Map([['s', f.hay]]);
+  assert.equal(disponibles(d.cocteles[0], hay).cantidad, 22);
+  assert.equal(disponibles(d.cocteles[0]).cantidad, 100);
+});
+
+test('nunca menos de cero, y avisa si pasó la semana sin contar', () => {
+  const d = { ...datos([coctel('k', 'Mojito', 10, [linea('s', 'Sirope', 10, 100)])],
+                       [mpi('s', 'Sirope', 100, { hay_kardex: 100, vendido_desde: 500, dias_sin_ventas: 0, conteo_fecha: '2026-11-30' })]), hoy: '2026-12-09' };
+  const f = fila(d, 'Sirope');
+  assert.equal(f.hay, 0);
+  assert.equal(f.conteoVencido, true);
+  const nunca = { ...d, mpis: [mpi('s', 'Sirope', 100, { hay_kardex: 100, conteo_fecha: null })] };
+  assert.equal(fila(nunca, 'Sirope').conteoVencido, true);
+});
+
+test('una MPI con real no recibe además el consumo de sus subprocesos', () => {
+  // mango con real 100 g/día; su tanda de 1.000 g lleva 200 g de simple; el simple tiene su propio real (50 g/día)
+  const d = datos([coctel('k', 'Mango sour', 10, [linea('m', 'Sirope mango', 10, 0)])], [
+    mpi('m', 'Sirope mango', 0, { real: real(700, 7), lineas: [{ generico_id: 's', base: 200 }] }),
+    mpi('s', 'Sirope simple', 0, { real: real(350, 7) }),
+  ]);
+  assert.equal(fila(d, 'Sirope simple').consumoDia, 50);
+  assert.equal(fila(d, 'Sirope simple').consumoTeoricoDia, 20);
+});

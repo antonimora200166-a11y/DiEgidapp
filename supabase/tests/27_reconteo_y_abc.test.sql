@@ -39,12 +39,12 @@ select ok((select cl.recontado from public.conteo_lineas cl where cl.conteo_id =
 -- dentro del umbral: 3.050 g contra 3.100 no pide reconteo
 select ok((pg_temp.contar('{"cantidad": 3050}') ->> 'ok')::boolean, 'una diferencia chica se guarda sin recontar');
 
--- programación: el azúcar se contó hoy; el limón (sin clase = C, cada 30 días) hace 10
+-- programación: el azúcar se contó hoy; el limón hace 10 (fuera de MPI y botellas, todo va cada 15 días: 20261211090000)
 select is((select toca from public.hoja_conteo('BAR_BODEGA') where codigo = 'BAR_MPe_0005-2500'), false, 'contado hoy: no toca');
 select is((select toca from public.hoja_conteo('BAR_BARRA') where codigo = 'BAR_MPe_0030-KG'), false, 'clase C contada hace 10 días: no toca');
 update public.productos set clase_abc = 'A' where id = 'c0000000-0000-0000-0000-000000000003';
 select is((select array[tocan, tocan_a] from public.conteos_programados() where ubicacion = 'BAR_BARRA'),
-          array[1, 1], 'clase A contada hace 10 días: toca (cada 7)');
+          array[0, 0], 'clase A contada hace 10 días: ya no toca (la clase ABC no manda, todo cada 15)');
 
 select is((select categoria from public.v_existencias where producto_id = 'c0000000-0000-0000-0000-000000000002' and ubicacion = 'BAR_BODEGA'),
           'Insumos secos', 'las existencias traen la categoría para valorizar');
