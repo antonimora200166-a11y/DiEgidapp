@@ -43,6 +43,8 @@ type Consumo = {
   lote_origen?: string | null;   // lote escaneado: sale primero de ese lote (trazabilidad)
 };
 type Zona = { codigo: string; nombre: string };
+// Otra parte del lote que se guarda en otra zona; la primera zona se queda con lo que falta
+type Parte = { clave: string; zona: string; cantidad: string; conservacion: Almacenamiento['conservacion'] | '' };
 
 const hoyCali = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 const num = (s: string) => { const n = Number(s.replace(',', '.')); return s.trim() === '' || !Number.isFinite(n) ? null : n; };
@@ -86,6 +88,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
   const [responsable, setResponsable] = useState(perfilId);
   const [destino, setDestino] = useState('');
   const [conservacion, setConservacion] = useState<Almacenamiento['conservacion'] | ''>('');
+  const [otras, setOtras] = useState<Parte[]>([]);
   const [tiempo, setTiempo] = useState('');
   const [obs, setObs] = useState('');
   const [empacadas, setEmpacadas] = useState<Record<number, string>>({});   // solo para repartir el neto: no se guarda
@@ -121,7 +124,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
         if (deOtroDia) setRetomado(dia);
         setMpiId(b.mpiId); setPaso(b.paso ?? 1); setFecha(deOtroDia ? hoyCali() : b.fecha ?? hoyCali()); setTandas(b.tandas ?? '1'); setConsumos(b.consumos ?? []);
         setNeto(b.neto ?? ''); setUnidades(b.unidades ?? ''); setNetoFactor(b.netoFactor ?? ''); setResponsable(b.responsable ?? perfilId);
-        setDestino(b.destino ?? ''); setConservacion(b.conservacion ?? ''); setTiempo(b.tiempo ?? ''); setObs(b.obs ?? '');
+        setDestino(b.destino ?? ''); setConservacion(b.conservacion ?? ''); setOtras(b.otras ?? []); setTiempo(b.tiempo ?? ''); setObs(b.obs ?? '');
       }
     } catch { /* borrador dañado: se empieza de cero */ }
     setCargado(true);
@@ -130,9 +133,9 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
   useEffect(() => {
     if (!cargado || resultado?.ok) return;
     try {
-      if (mpiId) localStorage.setItem(clave, JSON.stringify({ dia: diaBorrador, mpiId, paso, fecha, tandas, consumos, neto, unidades, netoFactor, responsable, destino, conservacion, tiempo, obs }));
+      if (mpiId) localStorage.setItem(clave, JSON.stringify({ dia: diaBorrador, mpiId, paso, fecha, tandas, consumos, neto, unidades, netoFactor, responsable, destino, conservacion, otras, tiempo, obs }));
     } catch { /* sin almacenamiento */ }
-  }, [clave, cargado, resultado, diaBorrador, mpiId, paso, fecha, tandas, consumos, neto, unidades, netoFactor, responsable, destino, conservacion, tiempo, obs]);
+  }, [clave, cargado, resultado, diaBorrador, mpiId, paso, fecha, tandas, consumos, neto, unidades, netoFactor, responsable, destino, conservacion, otras, tiempo, obs]);
 
   // ---------------------------------------------------------------- elegir MPI y escalar la ficha
   // la marca que pide la ficha; si no pide ninguna, la que más hay
@@ -162,7 +165,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
   function elegirMpi(m: Mpi) {
     setMpiId(m.producto_id); setBuscarMpi(''); setResultado(null); setTandas('1'); setPaso(1);
     const z = zonaDe[m.producto_id] ?? (zonas.length === 1 ? zonas[0].codigo : '');
-    setDestino(z);
+    setDestino(z); setOtras([]);
     const f = m.ficha_id ? fichaPorId.get(m.ficha_id) : null;
     const desdeZona = z ? conservacionDeZona(nombreZona(z)) : null;
     setConservacion(f?.almacenamientos.find((a) => a.conservacion === desdeZona)?.conservacion ?? (f?.almacenamientos.length === 1 ? f.almacenamientos[0].conservacion : ''));
@@ -229,12 +232,36 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
   const rendFicha = ficha ? rendimientoFicha(ficha.neto_esperado, ficha.lineas.map((l) => l.base)) : null;
   const calc = calcularLote(filas.filter((x) => x.gr && x.base !== null && x.ins).map((x) => ({ gramos: x.gr!, base: x.base!, costoBase: x.ins!.costo_promedio, sinCosto: x.sinCosto })),
                             netoG, rendFicha, datos.umbral_pp);
-  const vida = ficha?.almacenamientos.find((a) => a.conservacion === conservacion)?.vida_util_dias ?? null;
+  const vidaDe = (c: string) => ficha?.almacenamientos.find((a) => a.conservacion === c)?.vida_util_dias ?? null;
+  const vida = vidaDe(conservacion);
   const venceEl = calcularVence(fecha, vida);
+  // reparto en varias zonas: las otras partes se escriben; la primera zona se queda con el resto
+  const porUnidades = mpi?.unidad_base === 'und';
+  const totalReparto = porUnidades ? num(unidades) : netoG;
+  const unidadReparto = porUnidades ? 'und' : 'g';
+  const sumaOtras = otras.reduce((t, o) => t + (num(o.cantidad) ?? 0), 0);
+  const restoPrimera = totalReparto !== null ? r2(totalReparto - sumaOtras) : null;
+  const zonasUsadas = [destino, ...otras.map((o) => o.zona)].filter(Boolean);
+  const repartoMal = otras.length === 0 ? null
+    : otras.some((o) => !o.zona) ? 'Elija la zona de cada parte.'
+    : new Set(zonasUsadas).size < zonasUsadas.length ? 'Una zona está dos veces: júntelas en una sola parte.'
+    : otras.some((o) => !(num(o.cantidad)! > 0)) ? 'Escriba cuánto va a cada zona.'
+    : restoPrimera !== null && restoPrimera <= 0 ? `Las otras partes suman ${fmtCantidad(sumaOtras)} ${unidadReparto}: no queda nada para ${destino ? nombreZona(destino) : 'la primera zona'}.`
+    : null;
+  const vencimientos = [venceEl, ...otras.map((o) => calcularVence(fecha, vidaDe(o.conservacion)))].filter((x): x is string => !!x);
+  const venceMin = vencimientos.length ? [...vencimientos].sort()[0] : null;
+  const ponerParte = (k2: string, cambio: Partial<Parte>) => setOtras((xs) => xs.map((o) => (o.clave === k2 ? { ...o, ...cambio } : o)));
+  function agregarParte() {
+    const libre = zonas.find((z) => !zonasUsadas.includes(z.codigo))?.codigo ?? '';
+    const c = libre ? conservacionDeZona(nombreZona(libre)) : null;
+    setOtras((xs) => [...xs, { clave: crypto.randomUUID(), zona: libre, cantidad: '',
+      conservacion: ficha?.almacenamientos.find((a) => a.conservacion === c)?.conservacion ?? (ficha?.almacenamientos.length === 1 ? ficha.almacenamientos[0].conservacion : conservacion) }]);
+    setCambiarDestino(true);
+  }
   const bloqueados = filas.filter((x) => x.falta).length;
   const pendientesPeso = filas.filter((x) => !x.listo && !x.falta).length;
   const netoBaseFalta = mpi && netoG ? (mpi.unidad_base === 'und' ? !(num(unidades)! > 0) : mpi.unidad_base === 'ml' && mpi.factor_g === null && !(num(netoFactor)! > 0)) : false;
-  const listo4 = !!netoG && netoG > 0 && !!responsable && !!destino && !netoBaseFalta;
+  const listo4 = !!netoG && netoG > 0 && !!responsable && !!destino && !netoBaseFalta && !repartoMal;
 
   // ---------------------------------------------------------------- guardar
   function guardar() {
@@ -244,7 +271,10 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
       const r = await registrarLote({
         area, fecha, producto_id: mpi.producto_id, ficha_id: ficha?.id ?? null, responsable_id: responsable,
         ubicacion_destino: destino, conservacion: conservacion || null, tandas: k, neto_g: netoG,
-        unidades: num(unidades), neto_factor: num(netoFactor), tiempo_min: num(tiempo), observaciones: obs, motivo_forzado: motivo || null, confirmados: envio.confirmados,
+        unidades: num(unidades), neto_factor: num(netoFactor),
+        destinos: otras.length ? [{ zona: destino, cantidad: restoPrimera, conservacion }, ...otras.map((o) => ({ zona: o.zona, cantidad: num(o.cantidad), conservacion: o.conservacion }))]
+          .map((d) => ({ ubicacion: d.zona, conservacion: d.conservacion || null, neto_g: porUnidades ? null : d.cantidad, unidades: porUnidades ? d.cantidad : null })) : null,
+        tiempo_min: num(tiempo), observaciones: obs, motivo_forzado: motivo || null, confirmados: envio.confirmados,
         consumos: filas.map(({ c, ins, sinCosto }) => ({ producto_id: c.producto_id, gramos: num(c.gramos), unidades: num(c.unidades),
           factor: ins?.factor_g === null ? num(c.factor) : null, ubicacion: sinCosto ? null : c.zona || null, nota: c.nota || null, lote_origen: c.lote_origen ?? null })),
       }, envio.clave);
@@ -255,7 +285,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
   function empezarDeNuevo() {
     envio.nuevo();
     setMpiId(null); setPaso(1); setTandas('1'); setConsumos([]); setNeto(''); setUnidades(''); setNetoFactor(''); setResponsable(perfilId);
-    setDestino(''); setConservacion(''); setTiempo(''); setObs(''); setMotivo(''); setResultado(null); setFecha(hoyCali());
+    setDestino(''); setConservacion(''); setOtras([]); setTiempo(''); setObs(''); setMotivo(''); setResultado(null); setFecha(hoyCali());
     try { localStorage.removeItem(clave); } catch { /* nada */ }
   }
 
@@ -299,7 +329,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
         <div className="pila">
           <div className="exito m-0" role="status">
             <strong style={{ fontSize: '1.15rem' }}>Lote {r.codigo} guardado</strong><br />
-            {mpi.generico} · {g(r.neto_g ?? netoG)} en {nombreZona(destino)} · {datos.responsables.find((x) => x.id === responsable)?.nombre}
+            {mpi.generico} · {g(r.neto_g ?? netoG)} en {(r.destinos ?? []).length > 1 ? r.destinos!.map((d) => d.zona).join(' y ') : nombreZona(destino)} · {datos.responsables.find((x) => x.id === responsable)?.nombre}
           </div>
           <div className="cifras m-0">
             <div className="cifra"><span>Entrada</span><b>{g(r.entrada_g ?? null)}</b></div>
@@ -317,8 +347,11 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
                 <li key={c.clave}><span><span className="pill gris">{sinCosto ? 'Sin costo' : '− Consumo'}</span> {ins?.generico}{!sinCosto && c.zona ? ` · ${nombreZona(c.zona)}` : ''}</span>
                   <strong className="n">{sinCosto ? <span className="suave">no mueve kardex</span> : `−${fmtCantidad(r2(base ?? 0))} ${ins?.unidad_base}`}</strong></li>
               ))}
-              <li><span><span className="pill info">+ Entrada</span> {mpi.generico} · {nombreZona(destino)}</span>
-                <strong className="n">+{mpi.unidad_base === 'und' ? `${num(unidades)} und` : g(r.neto_g ?? netoG)}</strong></li>
+              {(r.destinos?.length ? r.destinos : [{ ubicacion: destino, zona: nombreZona(destino), cantidad: null, neto_g: r.neto_g ?? netoG, conservacion: r.conservacion ?? null, vence: r.vence ?? null }]).map((d) => (
+                <li key={d.ubicacion}><span><span className="pill info">+ Entrada</span> {mpi.generico} · {d.zona}
+                  {(r.destinos?.length ?? 0) > 1 && d.conservacion && <small className="suave"> · {d.conservacion.toLowerCase()}{d.vence ? `, vence ${fechaCorta(d.vence)}` : ''}</small>}</span>
+                  <strong className="n">+{mpi.unidad_base === 'und' ? `${fmtCantidad(d.cantidad ?? num(unidades) ?? 0)} und` : g(d.neto_g)}</strong></li>
+              ))}
             </ul>
           </section>
         </div>
@@ -645,7 +678,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
           </section>
           <section className="tarjeta">
             <h2 className="sec-tit">Dónde queda guardado</h2>
-            {destino && !cambiarDestino && (conservacion || !ficha?.almacenamientos.length) ? (
+            {destino && !cambiarDestino && !otras.length && (conservacion || !ficha?.almacenamientos.length) ? (
               <div className="destino-propuesto">
                 <span>
                   <strong>Queda en {nombreZona(destino)}</strong>
@@ -670,7 +703,54 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
                 ))}
               </div>
             ) : <p className="suave" style={{ fontSize: '.85rem', marginBottom: 0 }}>La ficha no tiene vida útil: el lote quedará sin fecha de vencimiento.</p>}
+            {otras.length > 0 && (
+              <p className="mt-2 mb-0">
+                Aquí queda <strong>{restoPrimera !== null && restoPrimera > 0 ? `${fmtCantidad(restoPrimera)} ${unidadReparto}` : '—'}</strong>
+                <span className="suave"> · lo que no va a las otras zonas</span>
+              </p>
+            )}
             </>)}
+            {otras.map((o, i) => {
+              const vidaO = vidaDe(o.conservacion);
+              const venceO = calcularVence(fecha, vidaO);
+              return (
+                <div key={o.clave} className="parte-zona">
+                  <div className="fila-entre">
+                    <strong>Parte {i + 2}</strong>
+                    <button type="button" className="discreto chico" onClick={() => setOtras((xs) => xs.filter((x) => x.clave !== o.clave))}>Quitar</button>
+                  </div>
+                  <div className="parte-zona-campos">
+                    <select aria-label={`Zona de la parte ${i + 2}`} value={o.zona} onChange={(e) => {
+                      const c = conservacionDeZona(nombreZona(e.target.value));
+                      ponerParte(o.clave, { zona: e.target.value, ...(c && ficha?.almacenamientos.some((a) => a.conservacion === c) ? { conservacion: c } : {}) });
+                    }}>
+                      <option value="">— Zona —</option>
+                      {zonas.map((z) => <option key={z.codigo} value={z.codigo} disabled={z.codigo !== o.zona && zonasUsadas.includes(z.codigo)}>{z.nombre}</option>)}
+                    </select>
+                    <label className="peso-chico">
+                      <input inputMode="decimal" value={o.cantidad} onChange={(e) => ponerParte(o.clave, { cantidad: e.target.value })}
+                             aria-label={`Cuánto va a la parte ${i + 2} (${unidadReparto})`} placeholder="cuánto" />
+                      <span>{unidadReparto}</span>
+                    </label>
+                  </div>
+                  {ficha && ficha.almacenamientos.length > 0 && (
+                    <div className="chips-sel mt-2">
+                      {ficha.almacenamientos.map((a) => (
+                        <button key={a.conservacion} type="button" aria-pressed={o.conservacion === a.conservacion} onClick={() => ponerParte(o.clave, { conservacion: a.conservacion })}>
+                          {a.conservacion} · {a.vida_util_dias} d</button>
+                      ))}
+                    </div>
+                  )}
+                  {venceO && <small className="suave bloque mt-1">Vence {fechaCorta(venceO)}</small>}
+                </div>
+              );
+            })}
+            {repartoMal && <p className="aviso mt-2 mb-0">{repartoMal}</p>}
+            {zonas.length > zonasUsadas.length && (
+              <button type="button" className="secundario mt-2" onClick={agregarParte} disabled={!destino}>
+                {otras.length ? 'Otra parte a otra zona' : 'Una parte va a otra zona'}
+              </button>
+            )}
           </section>
           <details className="tarjeta">
             <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Tiempo y observaciones (opcional)</summary>
@@ -689,7 +769,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
               {calc.desvioPp !== null && <small>{calc.alerta ? `más de ±${datos.umbral_pp} pp` : `dentro de ±${datos.umbral_pp} pp`}</small>}</div>
             {vePesos && <div className="cifra"><span>Costo lote</span><b>{pesos(calc.costo)}</b>{calc.estado === 'PARCIAL' && <small>parcial</small>}</div>}
             {vePesos && <div className="cifra"><span>$/g</span><b>{pesos(calc.costoGramo, 2)}</b></div>}
-            <div className="cifra"><span>Vence</span><b>{venceEl ? fechaCorta(venceEl) : '—'}</b>{vida && <small>+{vida} d {conservacion.toLowerCase()}</small>}</div>
+            <div className="cifra"><span>Vence</span><b>{venceMin ? fechaCorta(venceMin) : '—'}</b>{otras.length ? <small>la parte que vence primero</small> : vida && <small>+{vida} d {conservacion.toLowerCase()}</small>}</div>
           </div>
           {calc.alerta && <div className="aviso m-0"><strong>Rendimiento fuera de lo esperado.</strong> Revise los pesos; si están bien, guarde y anote qué pasó en observaciones.</div>}
           {vePesos && calc.estado === 'PARCIAL' && <div className="aviso m-0">Algún insumo no tiene costo en el kardex: el lote quedará con costo parcial.</div>}
@@ -714,7 +794,7 @@ export default function Producir({ area, datos, zonas, zonaDe, generico, perfilI
         </div>
         <button type="button" className="secundario" onClick={() => setPaso(3)}>Atrás</button>
         <button aria-busy={enviando} type="button" className="principal" disabled={!listo4 || enviando || !!retomado} onClick={guardar}>
-          {enviando ? 'Guardando…' : !netoG ? 'Falta el neto' : !destino ? 'Falta dónde queda' : netoBaseFalta ? 'Complete el neto' : 'Guardar lote'}
+          {enviando ? 'Guardando…' : !netoG ? 'Falta el neto' : !destino ? 'Falta dónde queda' : netoBaseFalta ? 'Complete el neto' : repartoMal ? 'Revise el reparto' : 'Guardar lote'}
         </button>
       </div>
     </>
