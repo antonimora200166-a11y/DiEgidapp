@@ -24,10 +24,9 @@ insert into public.categorias (codigo, nombre, area, exige_sello, es_perecedero)
   ('OTROS', 'Otros', 'BAR', false, false)
 on conflict do nothing;
 
--- ubicaciones (2)
+-- ubicaciones (1)
 insert into public.ubicaciones (codigo, nombre, area) values
-  ('BAR_BODEGA', 'Bodega de bar', 'BAR'),
-  ('BAR_BARRA', 'Barra', 'BAR')
+  ('BAR_BODEGA', 'Bodega de bar', 'BAR')
 on conflict do nothing;
 
 -- proveedores (8)

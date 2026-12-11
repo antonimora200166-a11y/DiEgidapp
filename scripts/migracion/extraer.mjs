@@ -414,7 +414,7 @@ const CATS = [['LICOR', 'Licores', true, false], ['VINO', 'Vinos y espumantes', 
   ['DESECHABLE', 'Desechables', false, false], ['OTROS', 'Otros', false, false]];
 bloque('categorías', CATS.map(([c, n, s, p]) => `(${lit(c)}, ${lit(n)}, 'BAR', ${s}, ${p})`),
   'insert into public.categorias (codigo, nombre, area, exige_sello, es_perecedero)');
-bloque('ubicaciones', [`('BAR_BODEGA', 'Bodega de bar', 'BAR')`, `('BAR_BARRA', 'Barra', 'BAR')`],
+bloque('ubicaciones', [`('BAR_BODEGA', 'Bodega de bar', 'BAR')`],
   'insert into public.ubicaciones (codigo, nombre, area)');
 bloque('proveedores', proveedores.map((p) => `(${lit(uuid('proveedor', norm(p)))}, ${lit(p)})`),
   'insert into public.proveedores (id, nombre)');
