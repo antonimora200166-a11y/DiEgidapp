@@ -7,7 +7,7 @@ import ListaExistencias, { type FilaExistencia } from './ListaExistencias';
 
 export const metadata = { title: 'Existencias' };
 
-// ?zona=BAR_BARRA llega como filtro inicial (enlaces de otras pantallas); el resto se filtra en la lista.
+// ?zona=BAR_BODEGA llega como filtro inicial (enlaces de otras pantallas); el resto se filtra en la lista.
 export default async function Existencias({ searchParams }: { searchParams: Promise<{ zona?: string }> }) {
   const perfil = await perfilActual();
   if (perfil.rol === 'servicio') redirect('/');
@@ -15,7 +15,7 @@ export default async function Existencias({ searchParams }: { searchParams: Prom
   const areas: Area[] = areasDe(perfil).length ? areasDe(perfil) : ['BAR', 'COCINA'];
   const supabase = await supabaseServidor();
   const [{ data: zonas }, { data }] = await Promise.all([
-    supabase.from('ubicaciones').select('codigo, nombre, area').in('area', areas).order('area').order('nombre'),
+    supabase.from('ubicaciones').select('codigo, nombre, area').in('area', areas).eq('activo', true).order('area').order('nombre'),
     supabase.from('v_existencias').select('*').in('area', areas).neq('cantidad', 0).order('generico').limit(5000),
   ]);
   const nombreZona = (u: string) => zonas?.find((z) => z.codigo === u)?.nombre ?? u;
